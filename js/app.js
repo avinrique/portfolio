@@ -132,7 +132,7 @@ Hint: Robotics, astronomy, and talking bots are my thing.`
                     this.terminalContainer.style.height = '';
                     
                     // Handle edge cases for very small screens
-                    if (width < 320) {
+                    if (false) {
                         this.terminalContainer.style.width = '95%';
                         this.terminalContainer.style.left = '2.5%';
                         this.terminalContainer.style.right = 'auto';
@@ -292,7 +292,7 @@ Hint: Robotics, astronomy, and talking bots are my thing.`
                 this.terminalContainer.addEventListener('touchstart', (e) => {
                     if (e.target === this.terminalInput) {
                         // Adjust terminal position when keyboard appears on mobile
-                        if (window.innerHeight < 500) {
+                        if (false) {
                             this.terminalContainer.style.top = '20%';
                             this.isPositionChanged = true;
                         }
@@ -325,6 +325,7 @@ Hint: Robotics, astronomy, and talking bots are my thing.`
                 
                 this.terminalVisible = true;
                 this.isMinimized = false;
+                document.body.classList.add('console-open');
                 
                 // Adjust position based on screen size
                 this.adjustSize();
@@ -337,6 +338,7 @@ Hint: Robotics, astronomy, and talking bots are my thing.`
             
             hideTerminal() {
                 this.terminalContainer.classList.add('avin-terminal-hidden');
+                document.body.classList.remove('console-open');
                 this.terminalVisible = false;
                 this.isMinimized = false;
                 // Reset any transforms from minimize
@@ -598,8 +600,8 @@ case 'contact':
                             <ul>
                                 ${project.features.map(f => `<li>${f}</li>`).join('')}
                             </ul>
-                            <p><strong>Demo:</strong> <a href="${project.demo}" target="_blank">${project.demo}</a></p>
-                            <p><strong>GitHub:</strong> <a href="${project.github}" target="_blank">${project.github}</a></p>
+                            ${project.demo && project.demo !== 'N/A' ? `<p><strong>Demo:</strong> <a href="${project.demo}" target="_blank">${project.demo}</a></p>` : ''}
+                            ${project.github ? `<p><strong>GitHub:</strong> <a href="${project.github}" target="_blank">${project.github}</a></p>` : '<p><strong>Source:</strong> private</p>'}
                         </div>`;
                     } else {
                         output.className = 'avin-terminal-line avin-terminal-error';
@@ -666,6 +668,8 @@ case 'contact':
     this.scrollToBottom();
 }
             makeDraggable() {
+                // The terminal is a drop-down console now; dragging is disabled.
+                return;
                 let isDragging = false;
                 let offsetX, offsetY;
                 
@@ -737,7 +741,7 @@ case 'contact':
             
             minimizeTerminal() {
                 this.terminalContainer.style.transition = 'all 0.3s ease';
-                this.terminalContainer.style.transform = 'translateY(100%)';
+                this.terminalContainer.style.transform = 'translateY(-105%)';
                 
                 setTimeout(() => {
                     this.terminalContainer.classList.add('avin-terminal-hidden');
@@ -747,6 +751,11 @@ case 'contact':
             }
             
             toggleExpand() {
+                this.isExpanded = !this.isExpanded;
+                this.terminalContainer.classList.toggle('is-expanded', this.isExpanded);
+                this.expandBtn.querySelector('i').className = this.isExpanded ? 'fas fa-compress' : 'fas fa-expand';
+                setTimeout(() => this.scrollToBottom(), 300);
+                return;
                 if (this.isExpanded) {
                     // Return to normal size
                     this.terminalContainer.style.width = '';
@@ -915,7 +924,7 @@ case 'contact':
             
             showCompletionFeedback(completed) {
                 // Brief visual feedback for successful completion
-                this.terminalInput.style.backgroundColor = 'rgba(0, 232, 223, 0.1)';
+                this.terminalInput.style.backgroundColor = 'rgba(242, 163, 58, 0.1)';
                 setTimeout(() => {
                     this.terminalInput.style.backgroundColor = '';
                 }, 200);
@@ -1003,7 +1012,7 @@ case 'contact':
                     0.1, 
                     1000
                 );
-                this.camera.position.z = 350;
+                this.camera.position.z = 390;
                 
                 // Renderer setup
                 this.renderer = new THREE.WebGLRenderer({ 
@@ -1020,7 +1029,6 @@ case 'contact':
                 this.addLights();
                 this.animate();
                 this.setupResize();
-                this.setupScrollListener();
             }
             
             createEarth() {
@@ -1031,8 +1039,8 @@ case 'contact':
                 const material = new THREE.MeshPhongMaterial({
                     map: this.createEarthTexture(),
                     transparent: true,
-                    opacity: 0.6,
-                    emissive: 0x002a2a, // Subtle glow effect
+                    opacity: 0.92,
+                    emissive: 0x120b03, // Subtle glow effect
                     shininess: 15
                 });
                 
@@ -1314,18 +1322,18 @@ case 'contact':
                 const ctx = canvas.getContext('2d');
                 
                 // Create darker but visible background (ocean)
-                ctx.fillStyle = '#0a3a36';
+                ctx.fillStyle = '#100d09';
                 ctx.fillRect(0, 0, 512, 256);
                 
                 // Draw Asia continent in detail
-                ctx.fillStyle = '#00e8df';
-                ctx.globalAlpha = 0.4;
+                ctx.fillStyle = '#f2a33a';
+                ctx.globalAlpha = 0.85;
                 
                 // Draw all continents (smaller, more detailed, rough)
                 this.drawContinents(ctx);
                 
                 // Draw visible but subtle grid lines over everything
-                ctx.strokeStyle = '#00e8df';
+                ctx.strokeStyle = '#f2a33a';
                 ctx.lineWidth = 0.6;
                 ctx.globalAlpha = 0.25;
                 
@@ -1562,11 +1570,11 @@ case 'contact':
             
             addLights() {
                 // Very subtle ambient lighting
-                const ambientLight = new THREE.AmbientLight(0x00e8df, 0.2);
+                const ambientLight = new THREE.AmbientLight(0xfff1dc, 0.55);
                 this.scene.add(ambientLight);
                 
                 // Subtle directional light
-                const directionalLight = new THREE.DirectionalLight(0x00e8df, 0.4);
+                const directionalLight = new THREE.DirectionalLight(0xffe2b8, 0.7);
                 directionalLight.position.set(200, 200, 200);
                 this.scene.add(directionalLight);
                 
@@ -1585,7 +1593,7 @@ case 'contact':
                 // Update satellites
                 this.updateSatellitePositions();
                 
-                this.renderer.render(this.scene, this.camera);
+                if (!this.paused) this.renderer.render(this.scene, this.camera);
             }
             
             updateRealtimeRotations() {
@@ -1622,7 +1630,8 @@ case 'contact':
                         // Moon rotation: 29.5 days = 1 full rotation (tidal locking)
                         
                         // Get days since January 1, 1970 (epoch)
-                        const daysSinceEpoch = now / (1000 * 60 * 60 * 24);
+                        // Days since a known new moon (6 Jan 2000, 18:14 UTC)
+                        const daysSinceEpoch = (now - Date.UTC(2000, 0, 6, 18, 14)) / (1000 * 60 * 60 * 24);
                         
                         // Lunar cycle is approximately 29.530588853 days
                         const lunarCycleDays = 29.530588853;
@@ -1708,9 +1717,9 @@ case 'contact':
                         
                         // Keep exact theme color, just adjust intensity
                         // Original: #002a2a (dark cyan)
-                        // Theme color: #00e8df (bright cyan)
-                        const originalCyan = 0x002a2a;
-                        const themeCyan = 0x00e8df;
+                        // Theme color: #f2a33a (bright cyan)
+                        const originalCyan = 0x2b1a06;
+                        const themeCyan = 0xf2a33a;
                         
                         // Interpolate between original and theme color based on progress
                         const r1 = (originalCyan >> 16) & 0xff;
@@ -1738,7 +1747,7 @@ case 'contact':
                     } else {
                         // Original values for large view
                         earthMaterial.opacity = 0.6;
-                        earthMaterial.emissive.setHex(0x002a2a); // Original dim cyan
+                        earthMaterial.emissive.setHex(0x2b1a06); // Original dim cyan
                         
                         moonMaterial.opacity = 1.0;
                         moonMaterial.emissive.setHex(0x333333); // Original gray
@@ -2045,7 +2054,7 @@ Total images stored: ${window.terminalImageStorage.length}`;
         
         window.terminalImageStorage.forEach((image, index) => {
             output += `
-<div style="border: 1px solid #00e8df; border-radius: 8px; padding: 10px; background: rgba(0, 232, 223, 0.1);">
+<div style="border: 1px solid #f2a33a; border-radius: 8px; padding: 10px; background: rgba(242, 163, 58, 0.1);">
     <div style="text-align: center; margin-bottom: 8px;">
         <img src="${image.dataURL}" alt="${image.filename}" 
              style="width: 100%; max-width: 180px; height: auto; border-radius: 4px; cursor: pointer;"
@@ -2058,7 +2067,7 @@ Total images stored: ${window.terminalImageStorage.length}`;
     </div>
     <div style="margin-top: 8px; text-align: center;">
         <button onclick="navigator.clipboard.writeText('${image.dataURL}')" 
-                style="background: rgba(0, 232, 223, 0.2); border: 1px solid #00e8df; color: #00e8df; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px;">
+                style="background: rgba(242, 163, 58, 0.2); border: 1px solid #f2a33a; color: #f2a33a; padding: 4px 8px; border-radius: 4px; cursor: pointer; font-size: 10px;">
             Copy URL
         </button>
         <button onclick="window.terminalImageStorage = window.terminalImageStorage.filter(img => img.id !== ${image.id}); window.terminal.appendOutput('🗑️ Image ${image.id} deleted', 'avin-terminal-success');" 
@@ -2098,10 +2107,10 @@ Total images stored: ${window.terminalImageStorage.length}`;
 <h3>📸 Image Details</h3>
 <div style="text-align: center; margin: 15px 0;">
     <img src="${image.dataURL}" alt="${image.filename}" 
-         style="max-width: 100%; max-height: 400px; border-radius: 8px; border: 1px solid #00e8df;"
+         style="max-width: 100%; max-height: 400px; border-radius: 8px; border: 1px solid #f2a33a;"
          onclick="window.open('${image.dataURL}', '_blank')">
 </div>
-<div style="background: rgba(0, 232, 223, 0.1); padding: 10px; border-radius: 8px;">
+<div style="background: rgba(242, 163, 58, 0.1); padding: 10px; border-radius: 8px;">
     <p><strong>ID:</strong> ${image.id}</p>
     <p><strong>Filename:</strong> ${image.filename}</p>
     <p><strong>Timestamp:</strong> ${new Date(image.timestamp).toLocaleString()}</p>
@@ -2109,11 +2118,11 @@ Total images stored: ${window.terminalImageStorage.length}`;
 </div>
 <div style="margin-top: 10px; text-align: center;">
     <button onclick="navigator.clipboard.writeText('${image.dataURL}')" 
-            style="background: rgba(0, 232, 223, 0.2); border: 1px solid #00e8df; color: #00e8df; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 0 5px;">
+            style="background: rgba(242, 163, 58, 0.2); border: 1px solid #f2a33a; color: #f2a33a; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 0 5px;">
         📋 Copy Image URL
     </button>
     <button onclick="const a = document.createElement('a'); a.href = '${image.dataURL}'; a.download = '${image.filename}'; a.click();" 
-            style="background: rgba(0, 232, 223, 0.2); border: 1px solid #00e8df; color: #00e8df; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 0 5px;">
+            style="background: rgba(242, 163, 58, 0.2); border: 1px solid #f2a33a; color: #f2a33a; padding: 8px 16px; border-radius: 4px; cursor: pointer; margin: 0 5px;">
         💾 Download
     </button>
 </div>
@@ -3226,449 +3235,44 @@ function startBrokenTVEffect() {
         });
 
 
-document.querySelector('.contact-form form').addEventListener('submit', function(e) {
-    e.preventDefault();
-    
-    // Get form values
-    const name = this.querySelector('input[type="text"]').value;
-    const email = this.querySelector('input[type="email"]').value;
-    const subject = this.querySelector('input[type="text"]:nth-of-type(2)').value;
-    const message = this.querySelector('textarea').value;
-    
-    // Validate form (simple validation)
-    if (!name || !email || !message) {
-        showNotification('Form Error', 'Please fill out all required fields.');
-        return;
+
+// ---------------------------------------------------------------------------
+// Toasts. Commands call showNotification(title, html, ms); toasts stack in the
+// bottom-left corner instead of piling on top of each other.
+// ---------------------------------------------------------------------------
+function showNotification(title, message, durationMs = 5000) {
+    let stack = document.getElementById('toast-stack');
+    if (!stack) {
+        stack = document.createElement('div');
+        stack.id = 'toast-stack';
+        stack.setAttribute('aria-live', 'polite');
+        document.body.appendChild(stack);
     }
-    
-    // Show success message (in a real app, you would send data to a server)
-    showNotification('Message Sent', `Thank you ${name}! Your message has been received.`);
-    
-    // Clear form
-    this.reset();
-});
-let lastScrollY = window.scrollY;
-let isNearTop = false;
+    const toast = document.createElement('div');
+    toast.className = 'notification';
+    toast.innerHTML = `
+        <div class="notification-title"><h4>${title}</h4><button class="toast-close" aria-label="Dismiss"><i class="fas fa-times"></i></button></div>
+        <div class="notification-content">${message}</div>`;
+    stack.appendChild(toast);
+    requestAnimationFrame(() => toast.classList.add('is-in'));
 
-window.addEventListener('scroll', function() {
-    const currentScrollY = window.scrollY;
-    const scrollThreshold = 100; // Show terminal when within 100px of top
-    
-    // Check if we're near the top
-    if (currentScrollY <= scrollThreshold && !isNearTop) {
-        isNearTop = true;
-        if (!window.terminal.terminalVisible) {
-            window.terminal.resetPosition();
-            window.terminal.showTerminal();
-        }
-    } else if (currentScrollY > scrollThreshold) {
-        isNearTop = false;
+    const dismiss = () => {
+        toast.classList.remove('is-in');
+        toast.classList.add('is-out');
+        setTimeout(() => toast.remove(), 400);
+    };
+    toast.querySelector('.toast-close').addEventListener('click', dismiss);
+    setTimeout(dismiss, durationMs);
+    return toast;
+}
+window.showNotification = showNotification;
+
+function shouldShowNotification(key, intervalMinutes) {
+    const lastShown = localStorage.getItem(key);
+    const now = Date.now();
+    if (!lastShown || now - parseInt(lastShown) > intervalMinutes * 60000) {
+        localStorage.setItem(key, now);
+        return true;
     }
-    
-    lastScrollY = currentScrollY;
-});
-        // Loading Screen
-        window.addEventListener('load', function() {
-            setTimeout(function() {
-                document.querySelector('.loading-screen').style.opacity = '0';
-                document.querySelector('.loading-screen').style.visibility = 'hidden';
-                setTimeout(() => {
-                window.terminal.showTerminal();
-            }, 300);
-            }, 3000);
-            
-        });
-        // Make project links functional
-document.querySelectorAll('.project-link').forEach(link => {
-    link.addEventListener('click', function(e) {
-        e.preventDefault();
-        const projectTitle = this.closest('.project-card').querySelector('.project-title').textContent;
-        const isCode = this.textContent.includes('Code');
-        
-        if (isCode) {
-            showNotification('Repository', `Redirecting to ${projectTitle} repository...`);
-        } else {
-            showNotification('Live Demo', `Loading ${projectTitle} demo...`);
-        }
-    });
-});
-
-// Make social links functional
-document.querySelectorAll('.social-link').forEach(link => {
-    link.addEventListener('click', function(e) {
-        const platform = this.querySelector('i').className.split(' ')[1].split('-')[1];
-        showNotification('Social Media', `Connecting to ${platform.charAt(0).toUpperCase() + platform.slice(1)}...`);
-        // Allow the default link behavior to continue (don't prevent navigation)
-    });
-});
-        // Custom Cursor
-        document.addEventListener('DOMContentLoaded', function() {
-            const cursor = document.querySelector('.custom-cursor');
-            const links = document.querySelectorAll('a, button');
-            
-            if (window.innerWidth > 768) {
-                cursor.style.display = 'block';
-                
-                document.addEventListener('mousemove', function(e) {
-                    cursor.style.left = e.clientX + 'px';
-                    cursor.style.top = e.clientY + 'px';
-                });
-                
-                links.forEach(link => {
-                    link.addEventListener('mouseenter', function() {
-                        cursor.style.transform = 'translate(-50%, -50%) scale(1.5)';
-                    });
-                    
-                    link.addEventListener('mouseleave', function() {
-                        cursor.style.transform = 'translate(-50%, -50%) scale(1)';
-                    });
-                });
-            }
-        });
-
-        // Terminal Animation
-        document.addEventListener('DOMContentLoaded', function() {
-            const terminalContainer = document.querySelector('.terminal');
-            
-            for (let i = 0; i < 20; i++) {
-                const line = document.createElement('div');
-                line.classList.add('terminal-line');
-                line.style.top = Math.random() * 100 + '%';
-                line.style.left = Math.random() * 100 + '%';
-                line.style.animationDelay = Math.random() * 5 + 's';
-                
-                const commands = [
-                
-                    'npm install --save-dev',
-                    'git commit -m "Fix security vulnerability"',
-                    'python3 train_model.py --epochs 100',
-                    'docker-compose up -d',
-                    'ssh root@server.example.com',
-                    'for i in $(seq 1 10); do echo $i; done',
-                    'curl -X POST https://api.example.com/data',
-                    'npm run build && npm run deploy',
-                    'ls -la | grep "config"',
-                    'cat /var/log/system.log | grep "ERROR"',
-                    'ping -c 4 8.8.8.8',
-                    'wget https://example.com/latest.zip',
-                    'tar -xzf archive.tar.gz',
-                    'systemctl restart nginx',
-                    'cd /var/www/html && git pull origin master',
-                    'find . -name "*.js" -type f -delete',
-                    'echo $PATH',
-                    'netstat -tulpn | grep LISTEN',
-                    'ps aux | grep node'
-                ];
-                
-                line.textContent = commands[Math.floor(Math.random() * commands.length)];
-                terminalContainer.appendChild(line);
-            }
-        });
-
-        // Typed Text Animation
-        document.addEventListener('DOMContentLoaded', function() {
-            const typedText = document.querySelector('.typed-text');
-            const text = typedText.textContent;
-            typedText.textContent = '';
-            
-            let i = 0;
-            function typeWriter() {
-                if (i < text.length) {
-                    typedText.textContent += text.charAt(i);
-                    i++;
-                    setTimeout(typeWriter, 50);
-                }
-            }
-            
-            setTimeout(typeWriter, 1500);
-        });
-
-
-
-        
-        // function showNotification(title, message) {
-        //     const notification = document.createElement('div');
-        //     notification.classList.add('notification');
-    
-        //     notification.innerHTML = `
-        //         <div class="notification-title">
-        //             <h4>${title}</h4>
-        //             <i class="fas fa-times"></i>
-        //         </div>
-        //         <div class="notification-content">
-        //             ${message}
-        //         </div>
-        //     `;
-    
-        //     document.body.appendChild(notification);
-    
-        //     notification.querySelector('.fa-times').addEventListener('click', function () {
-        //         notification.style.opacity = '0';
-        //         setTimeout(function () {
-        //             notification.remove();
-        //         }, 500);
-        //     });
-    
-        //     setTimeout(function () {
-        //         notification.style.opacity = '0';
-        //         setTimeout(function () {
-        //             notification.remove();
-        //         }, 500);
-        //     }, 5000);
-        // }
-        function showNotification(title, message, durationMs = 5000) {
-    const notification = document.createElement('div');
-    notification.classList.add('notification');
-    notification.innerHTML = `
-        <div class="notification-title">
-            <h4>${title}</h4>
-            <i class="fas fa-times"></i>
-        </div>
-        <div class="notification-content">
-            ${message}
-        </div>
-    `;
-
-    document.body.appendChild(notification);
-
-    notification.querySelector('.fa-times').addEventListener('click', function () {
-        notification.style.opacity = '0';
-        setTimeout(function () {
-            notification.remove();
-        }, 500);
-    });
-
-    setTimeout(function () {
-        notification.style.opacity = '0';
-        setTimeout(function () {
-            notification.remove();
-        }, 500);
-    }, durationMs);
+    return false;
 }
-
-        function shouldShowNotification(key, intervalMinutes) {
-            const lastShown = localStorage.getItem(key);
-            const now = Date.now();
-            if (!lastShown || now - parseInt(lastShown) > intervalMinutes * 60000) {
-                localStorage.setItem(key, now);
-                return true;
-            }
-            return false;
-        }
-    
-        setTimeout(function () {
-            // 1. Greeting - once per session
-            setTimeout(function () {
-                if (!sessionStorage.getItem('greetingShown')) {
-                const hour = new Date().getHours();
-                const greeting = hour < 12 ? 'Good morning!' : hour < 18 ? 'Good afternoon!' : 'Good evening!';
-                showNotification('Greetings', `${greeting} Welcome back to AvinTerm.`);
-                sessionStorage.setItem('greetingShown', '1');
-            }
-                }, 5000);
-           
-    
-            // 2. Battery Status - every 15 minutes
-            if (shouldShowNotification('batteryLastShown', 15)) {
-                if (navigator.getBattery) {
-                    navigator.getBattery().then(battery => {
-                        const level = Math.round(battery.level * 100);
-                        showNotification('Battery Status', `Battery level is at ${level}%.`);
-                    });
-                }
-            }
-    
-            // 3. Network Info - every 10 minutes
-            if (shouldShowNotification('networkLastShown', 10)) {
-                showNotification('Network Info', `You are currently ${navigator.onLine ? 'online' : 'offline'}.`);
-            }
-    
-            // 4. Weather Info - every 60 minutes
-            if (shouldShowNotification('weatherLastShown', 60)) {
-                if (typeof customCommands !== 'undefined' && customCommands.weather) {
-                    customCommands.weather().then(weather => {
-                        showNotification('Weather Update', weather.replace(/\n/g, '<br>'));
-                    });
-                }
-            }
-    
-        }, 8000);
-    
-        // Mobile Navigation
-        const menuToggle = document.getElementById('menu-toggle');
-        const navLinks = document.getElementById('nav-links');
-        
-        menuToggle.addEventListener('click', function() {
-            navLinks.classList.toggle('active');
-            menuToggle.classList.toggle('active');
-        });
-        
-        // Close mobile menu when clicking on a link
-        document.querySelectorAll('.nav-links a').forEach(link => {
-            link.addEventListener('click', () => {
-                navLinks.classList.remove('active');
-                menuToggle.classList.remove('active');
-            });
-        });
-        
-        // Scroll-to-top terminal auto-show functionality
-        let lastScrollTop = 0;
-        let isAtTop = true;
-        let scrollTimeout;
-        
-        window.addEventListener('scroll', function() {
-            const currentScroll = window.pageYOffset || document.documentElement.scrollTop;
-            
-            // Clear previous timeout to avoid multiple triggers
-            clearTimeout(scrollTimeout);
-            
-            // Check if we're at the very top of the page
-            if (currentScroll <= 100) {
-                if (!isAtTop && window.terminal && !window.terminal.terminalVisible) {
-                    // Add a small delay to prevent accidental triggers
-                    scrollTimeout = setTimeout(() => {
-                        // Double check we're still at the top and terminal is still hidden
-                        if (window.pageYOffset <= 100 && !window.terminal.terminalVisible) {
-                            window.terminal.showTerminal();
-                            // Add a welcome back message with typing effect
-                            setTimeout(() => {
-                                window.terminal.addOutput('═══════════════════════════════════════', 'avin-terminal-info');
-                                window.terminal.addOutput('🎯 Welcome back to the top!', 'avin-terminal-success');
-                                window.terminal.addOutput('Type "help" to start or "commands" to explore more!', 'avin-terminal-info');
-                                window.terminal.addOutput('═══════════════════════════════════════', 'avin-terminal-info');
-                            }, 500);
-                        }
-                    }, 500);
-                }
-                isAtTop = true;
-            } else {
-                // Only mark as not at top if we've scrolled significantly
-                if (currentScroll > 200) {
-                    isAtTop = false;
-                }
-            }
-            
-            lastScrollTop = currentScroll <= 0 ? 0 : currentScroll;
-        }, { passive: true });
-        
-        // Smooth scrolling
-        document.querySelectorAll('a[href^="#"]').forEach(anchor => {
-            anchor.addEventListener('click', function (e) {
-                e.preventDefault();
-    
-                const target = document.querySelector(this.getAttribute('href'));
-                if (target) {
-                    target.scrollIntoView({
-                        behavior: 'smooth'
-                    });
-                }
-            });
-        });
-
-    
-    
-        // Function to fetch tech news
-        async function fetchTechNews() {
-            try {
-                // Using Hacker News API (completely free and public)
-                const topStoriesResponse = await fetch('https://hacker-news.firebaseio.com/v0/topstories.json');
-                const topStoryIds = await topStoriesResponse.json();
-                
-                // Get the top 3 stories
-                const storyPromises = topStoryIds.slice(0, 3).map(id => 
-                    fetch(`https://hacker-news.firebaseio.com/v0/item/${id}.json`)
-                        .then(response => response.json())
-                );
-                
-                const stories = await Promise.all(storyPromises);
-                return stories;
-            } catch (error) {
-                console.error('Error fetching tech news:', error);
-                return [];
-            }
-        }
-    
-        // Function to display tech news notification
-        function showTechNewsNotification() {
-    fetchTechNews().then(news => {
-        if (news && news.length > 0) {
-            let newsContent = '';
-            
-            news.forEach(item => {
-                newsContent += `
-                    <div class="news-item">
-                        <div class="news-title">
-                            <a href="${item.url || `https://news.ycombinator.com/item?id=${item.id}`}" target="_blank">
-                                ${item.title}
-                            </a>
-                        </div>
-                        <div class="news-source">
-                            ${item.score} points • ${item.by} • ${new Date(item.time * 1000).toLocaleTimeString()}
-                        </div>
-                    </div>
-                `;
-            });
-            
-            showNotification('Latest Tech News', newsContent, 20000); // 20 seconds
-        }
-    });
-}
-        // Add tech news notification to your existing setTimeout
-        setTimeout(function() {
-            // Add this with your other notification checks
-            if (shouldShowNotification('techNewsLastShown', 1)) { // Show every 30 minutes
-                showTechNewsNotification();
-            }
-        }, 10000); // Slight delay after your other notifications
-    
-        // Add a function to manually refresh tech news
-        window.refreshTechNews = function() {
-            showTechNewsNotification();
-        };
-    
-        // Alternative news source using RSS2JSON (free tier with limitations)
-        async function fetchAlternativeTechNews() {
-            try {
-                const response = await fetch('https://api.rss2json.com/v1/api.json?rss_url=http%3A%2F%2Ffeeds.feedburner.com%2FTechCrunch&api_key=free');
-                const data = await response.json();
-                
-                if (data.status === 'ok') {
-                    return data.items.slice(0, 3);
-                }
-                return [];
-            } catch (error) {
-                console.error('Error fetching alternative tech news:', error);
-                return [];
-            }
-        }
-    
-        // Function to display alternative tech news
-        function showAlternativeTechNewsNotification() {
-            fetchAlternativeTechNews().then(news => {
-                if (news && news.length > 0) {
-                    let newsContent = '';
-                    
-                    news.forEach(item => {
-                        newsContent += `
-                            <div class="news-item">
-                                <div class="news-title">
-                                    <a href="${item.link}" target="_blank">
-                                        ${item.title}
-                                    </a>
-                                </div>
-                                <div class="news-source">
-                                    ${item.author} • ${new Date(item.pubDate).toLocaleString()}
-                                </div>
-                            </div>
-                        `;
-                    });
-                    
-                    showNotification('Tech News Feed', newsContent);
-                }
-            });
-        }
-    
-        // Add this as another option
-        window.refreshAlternativeTechNews = function() {
-            showAlternativeTechNewsNotification();
-        };

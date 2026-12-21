@@ -3,16 +3,16 @@
   "username": "avinrique",
   "hostname": "avinterm",
   "alias": "Avinrique",
-  "tagline": "Full-Stack Developer | AI Specialist | Cybersecurity Enthusiast",
+  "tagline": "Full-stack developer · LLM tools · Embedded hardware",
   "avatarUrl": "https://avatars.githubusercontent.com/u/67151782?v=4",
-  "resumeFile": "Abhinav_Gupta_Resume.pdf",
+  "resumeFile": "assets/Abhinav_Gupta_Resume.pdf",
   "welcomeMessage": "Welcome to AvinPortfolio v1.0.0! Type \"help\" to start.",
   "footerYear": 2026,
-  "about": "Hi, I'm Abhinav Gupta — a full-stack developer, automation enthusiast, and AI tinkerer passionate about building things that work in the real world.",
+  "about": "Full-stack developer in Biratnagar, Nepal. I build web apps, LLM tools, and small hardware projects.",
   "aboutParagraphs": [
-    "I'm Abhinav Gupta — a full-stack developer, automation enthusiast, and AI tinkerer. Also known online as <strong>Avinrique</strong>, I blend deep technical skills with hands-on creativity. My core stack includes JavaScript (Node.js), Python, Java, and Bash, and I'm comfortable across both Linux-based systems and cloud platforms like AWS and Azure.",
-    "I've architected and deployed real-world systems ranging from custom e-commerce platforms and AI-proctored testing tools to ESP32-powered assistant bots and sensor-driven smart displays. I'm constantly exploring the cutting edge — whether it's fine-tuning LLM prompts, building agentic automation systems, or experimenting with embedded hardware and robotics.",
-    "My work is driven by curiosity, a hacker mindset, and a strong belief in building things that work — not just on paper, but in the real world. I don't just code; I ship."
+    "I write software for the web and for small boards. Most days that means Node.js and Python. Some days it means an ESP32, a breadboard and a servo.",
+    "So far that has added up to an exam platform with AI proctoring, a desk robot that talks back through an LLM, an air-quality monitor, a Debian-based OS you can drive in plain English, and a CIS benchmark auditor for Linux and Windows.",
+    "I work on Linux and deploy to AWS and Azure. I also like security work, because it shows me how things break before they reach users."
   ],
   "stats": [
     {
@@ -59,140 +59,7 @@
     "Hardware": "ESP32, Raspberry Pi, Arduino, ATtiny85, IoT, Robotics",
     "Other": "3D Modeling, DevOps, Linux, Automation, Selenium"
   },
-  "skillCategories": [
-    {
-      "icon": "fas fa-code",
-      "title": "Web Development",
-      "tags": ["HTML5", "CSS3", "JavaScript", "Node.js", "Express", "Electron"]
-    },
-    {
-      "icon": "fas fa-database",
-      "title": "Databases",
-      "tags": ["MongoDB", "PostgreSQL", "Firebase"]
-    },
-    {
-      "icon": "fas fa-laptop-code",
-      "title": "Programming Languages",
-      "tags": ["Python", "Java", "JavaScript", "Shell Scripting"]
-    },
-    {
-      "icon": "fas fa-shield-alt",
-      "title": "Cybersecurity",
-      "tags": ["Penetration Testing", "Network Security", "Shell scripting"]
-    },
-    {
-      "icon": "fas fa-robot",
-      "title": "AI & Automation",
-      "tags": ["LLMs", "Deep Learning", "TensorFlow", "Pytorch", "Automation", "GenAI"]
-    },
-    {
-      "icon": "fas fa-microchip",
-      "title": "Hardware",
-      "tags": ["Microcontrollers", "Raspberry Pi", "Arduino", "Circuit Design", "IoT", "Robotics"]
-    },
-    {
-      "icon": "fas fa-desktop",
-      "title": "Operating Systems",
-      "tags": ["Linux", "Windows", "macOS"]
-    },
-    {
-      "icon": "fas fa-gamepad",
-      "title": "Other Skills",
-      "tags": ["3D Modeling", "DevOps"]
-    }
-  ],
   "projects": {
-    "prepzer0": {
-      "name": "Prepzer0",
-      "description": "AI-proctored placement testing platform with secure exams and cheating detection",
-      "tech": "MERN Stack, AI, Proctoring, Face/Phone Detection",
-      "features": [
-        "AI-based proctoring (face & phone detection)",
-        "MCQ/Programming test support",
-        "Admin analytics dashboard",
-        "Live camera stream monitoring"
-      ],
-      "demo": "https://prepzer0.abhinav.live",
-      "github": "https://github.com/avinrique/prepzer0"
-    },
-    "bot": {
-      "name": "Modular AI Automated Companion Bot",
-      "description": "Portable assistant bot with facial expression and natural language communication",
-      "tech": "ESP32, Servos, OLED, Python, LLMs, TTS/STT",
-      "features": [
-        "Emotional OLED face expressions",
-        "Voice recognition and text-to-speech",
-        "LLM-powered conversational AI",
-        "Servo-driven physical animations"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/talking-esp32-bot"
-    },
-    "aigleair": {
-      "name": "Aigle Air",
-      "description": "A smart air-quality sensing device inspired by Liquid 3, integrated with an ad display",
-      "tech": "ESP32, DFRobot Sensors, CO2/O2/PM, OLED, Ads Display",
-      "features": [
-        "DFRobot CO2/O2/PM2.5 sensors",
-        "Real-time air quality monitoring",
-        "OLED display output",
-        "Ad display integration"
-      ],
-      "demo": "https://aigleair.abhinav.live",
-      "github": "https://github.com/avinrique/aigle-air"
-    },
-    "linuxos": {
-      "name": "AI-Driven Linux OS",
-      "description": "A lightweight, custom OS to automate tasks via natural language and multi-display extensions",
-      "tech": "Debian, Python, Shell Scripts, GenAI, Automation",
-      "features": [
-        "Built using debootstrap + chroot",
-        "Natural language task automation",
-        "Multi-display extension support",
-        "Lightweight Debian-based"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/ai-linux-os"
-    },
-    "satellite": {
-      "name": "Satellite Simulation",
-      "description": "Real-time sensor data transmission from satellite to ground with a supporting web dashboard",
-      "tech": "Arduino, NRF24L01, C++, Web UI",
-      "features": [
-        "NRF24L01 wireless communication",
-        "Environmental sensor data collection",
-        "Ground station mission control UI",
-        "Real-time data visualization"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/satelite"
-    },
-    "campusoption": {
-      "name": "CampusOption",
-      "description": "A comprehensive platform helping students discover colleges, universities, courses, and admissions across India",
-      "tech": "JavaScript, PHP, SEO, Analytics",
-      "features": [
-        "College and course discovery",
-        "Real-time exam updates",
-        "Institutional data aggregation",
-        "SEO-optimized content"
-      ],
-      "demo": "https://www.campusoption.com",
-      "github": "https://github.com/avinrique"
-    },
-    "autocisguard": {
-      "name": "AutoCIS-Guard",
-      "description": "Automated CIS benchmark auditing tool for Linux and Windows with GUI reports",
-      "tech": "Electron, PowerShell, Bash, Python",
-      "features": [
-        "CIS benchmark compliance checking",
-        "Cross-platform (Linux & Windows)",
-        "GUI-based report generation",
-        "Automated security auditing"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/AutoCIS-Guard"
-    },
     "dineview": {
       "name": "DineView",
       "description": "QR-based restaurant ordering SaaS with AR menu previews and kitchen display",
@@ -204,7 +71,12 @@
         "Admin dashboard"
       ],
       "demo": "N/A",
-      "github": "https://github.com/avinrique/dineview"
+      "github": "https://github.com/avinrique/dineview",
+      "kind": [
+        "web"
+      ],
+      "image": "",
+      "summary": "QR ordering for restaurants: AR previews of dishes, a live kitchen display, and an admin panel. Dockerised end to end."
     },
     "whatsappai": {
       "name": "WhatsApp AI Assistant",
@@ -217,59 +89,143 @@
         "Web dashboard"
       ],
       "demo": "N/A",
-      "github": "https://github.com/avinrique/whatsappai"
+      "github": "https://github.com/avinrique/whatsappai",
+      "kind": [
+        "ai"
+      ],
+      "image": "",
+      "summary": "A WhatsApp assistant that learns how you write, drafts replies with a chain-of-thought engine, and runs from a web dashboard."
+    },
+    "prepzer0": {
+      "name": "Prepzer0",
+      "description": "AI-proctored placement testing platform with secure exams and cheating detection",
+      "tech": "MERN Stack, AI, Proctoring, Face/Phone Detection",
+      "features": [
+        "AI-based proctoring (face & phone detection)",
+        "MCQ/Programming test support",
+        "Admin analytics dashboard",
+        "Live camera stream monitoring"
+      ],
+      "demo": "N/A",
+      "github": "",
+      "kind": [
+        "web",
+        "ai"
+      ],
+      "image": "assets/images/prep.png",
+      "summary": "Placement tests with AI proctoring: face and phone detection, live camera monitoring, and an analytics dashboard for admins."
+    },
+    "autocisguard": {
+      "name": "AutoCIS-Guard",
+      "description": "Automated CIS benchmark auditing tool for Linux and Windows with GUI reports",
+      "tech": "Electron, PowerShell, Bash, Python",
+      "features": [
+        "CIS benchmark compliance checking",
+        "Cross-platform (Linux & Windows)",
+        "GUI-based report generation",
+        "Automated security auditing"
+      ],
+      "demo": "N/A",
+      "github": "https://github.com/avinrique/AutoCIS-Guard",
+      "kind": [
+        "security"
+      ],
+      "image": "",
+      "summary": "Runs CIS benchmark checks on Linux and Windows and turns the results into readable reports in an Electron GUI."
+    },
+    "bot": {
+      "name": "Modular AI Automated Companion Bot",
+      "description": "Portable assistant bot with facial expression and natural language communication",
+      "tech": "ESP32, Servos, OLED, Python, LLMs, TTS/STT",
+      "features": [
+        "Emotional OLED face expressions",
+        "Voice recognition and text-to-speech",
+        "LLM-powered conversational AI",
+        "Servo-driven physical animations"
+      ],
+      "demo": "N/A",
+      "github": "",
+      "kind": [
+        "hardware",
+        "ai"
+      ],
+      "image": "assets/images/bot.png",
+      "summary": "A pocket-sized assistant on an ESP32 with an OLED face, servos and an LLM behind it. It listens, talks back and emotes."
+    },
+    "aigleair": {
+      "name": "Aigle Air",
+      "description": "A smart air-quality sensing device inspired by Liquid 3, integrated with an ad display",
+      "tech": "ESP32, DFRobot Sensors, CO2/O2/PM, OLED, Ads Display",
+      "features": [
+        "DFRobot CO2/O2/PM2.5 sensors",
+        "Real-time air quality monitoring",
+        "OLED display output",
+        "Ad display integration"
+      ],
+      "demo": "N/A",
+      "github": "",
+      "kind": [
+        "hardware"
+      ],
+      "image": "assets/images/aigleair.jpeg",
+      "summary": "CO₂, O₂ and PM2.5 sensing on DFRobot hardware, shown on a public display between ad slots to make air quality visible."
+    },
+    "linuxos": {
+      "name": "AI-Driven Linux OS",
+      "description": "A lightweight, custom OS to automate tasks via natural language and multi-display extensions",
+      "tech": "Debian, Python, Shell Scripts, GenAI, Automation",
+      "features": [
+        "Built using debootstrap + chroot",
+        "Natural language task automation",
+        "Multi-display extension support",
+        "Lightweight Debian-based"
+      ],
+      "demo": "N/A",
+      "github": "",
+      "kind": [
+        "ai",
+        "security"
+      ],
+      "image": "",
+      "summary": "A minimal Debian build (debootstrap + chroot) that takes plain-English instructions and turns them into shell automation."
+    },
+    "satellite": {
+      "name": "Satellite Simulation",
+      "description": "Real-time sensor data transmission from satellite to ground with a supporting web dashboard",
+      "tech": "Arduino, NRF24L01, C++, Web UI",
+      "features": [
+        "NRF24L01 wireless communication",
+        "Environmental sensor data collection",
+        "Ground station mission control UI",
+        "Real-time data visualization"
+      ],
+      "demo": "N/A",
+      "github": "https://github.com/avinrique/satelite",
+      "kind": [
+        "hardware"
+      ],
+      "image": "assets/images/sat.jpg",
+      "summary": "A model satellite that sends environmental sensor data over NRF24L01 to a ground station with its own mission-control UI."
+    },
+    "campusoption": {
+      "name": "CampusOption",
+      "description": "A comprehensive platform helping students discover colleges, universities, courses, and admissions across India",
+      "tech": "JavaScript, PHP, SEO, Analytics",
+      "features": [
+        "College and course discovery",
+        "Real-time exam updates",
+        "Institutional data aggregation",
+        "SEO-optimized content"
+      ],
+      "demo": "https://www.campusoption.com",
+      "github": "",
+      "kind": [
+        "web"
+      ],
+      "image": "",
+      "summary": "College, course and admissions discovery for students across India, with exam updates and institutional data."
     }
   },
-  "projectCards": [
-    {
-      "image": "assets/images/prep.png",
-      "title": "Prepzer0 – AI-Proctored Testing Platform",
-      "description": "A low-cost online placement testing system with AI-based proctoring (face, phone detection) and an admin dashboard for analytics.",
-      "tags": ["JavaScript", "Node.js", "MongoDB", "Azure"],
-      "codeUrl": "https://github.com/avinrique/prepzer0",
-      "demoUrl": "https://prepzer0.abhinav.live"
-    },
-    {
-      "image": "assets/images/bot.png",
-      "title": "Modular AI Automated Companion Bot",
-      "description": "A portable, animated assistant bot using ESP32, servos, OLED, and LLMs to talk, emote, and answer queries in real-time.",
-      "tags": ["ESP32", "Python", "TTS/STT", "LLM"],
-      "codeUrl": "https://github.com/avinrique/talking-esp32-bot",
-      "demoUrl": "https://github.com/avinrique/talking-esp32-bot"
-    },
-    {
-      "image": "assets/images/sat.jpg",
-      "title": "Satellite Simulation with Arduino & NRF",
-      "description": "A space-themed Arduino project transmitting environmental sensor data to a ground station, complete with a mission control UI.",
-      "tags": ["Arduino", "NRF24L01", "C++", "Web UI"],
-      "codeUrl": "https://github.com/avinrique/satelite",
-      "demoUrl": "https://github.com/avinrique/satelite"
-    },
-    {
-      "image": "assets/images/linux-os.png",
-      "title": "AI-Driven Lightweight Linux OS",
-      "description": "A lightweight, Linux-based OS designed to automate tasks and streamline workflow with AI-based natural language control and display extension features.",
-      "tags": ["Debian", "GenAI", "Shell Script", "Python", "Automation"],
-      "codeUrl": "https://github.com/avinrique/ai-linux-os",
-      "demoUrl": "https://github.com/avinrique/ai-linux-os"
-    },
-    {
-      "image": "assets/images/aigleair.jpeg",
-      "title": "Aigle Air – Smart Environment Monitor",
-      "description": "A Liquid-3-inspired system using DFRobot sensors (CO2, PM2.5, O2) with display + ad modules to raise awareness on air quality.",
-      "tags": ["ESP32", "DFRobot", "Sensors", "OLED Display"],
-      "codeUrl": "https://github.com/avinrique/aigle-air",
-      "demoUrl": "https://aigleair.abhinav.live"
-    },
-    {
-      "image": "https://www.campusoption.com/favicon.ico",
-      "title": "CampusOption – Educational Discovery Platform",
-      "description": "A comprehensive platform helping students discover colleges, universities, courses, and admissions across India with real-time exam updates and institutional data.",
-      "tags": ["JavaScript", "PHP", "SEO", "Analytics"],
-      "codeUrl": "https://github.com/avinrique",
-      "demoUrl": "https://www.campusoption.com"
-    }
-  ],
   "socialLinks": {
     "github": "https://github.com/avinrique",
     "linkedin": "https://www.linkedin.com/in/avingupta01/",
@@ -277,5 +233,11 @@
     "instagram": "https://www.instagram.com/avinrique/"
   },
   "githubProfileUrl": "https://github.com/avinrique",
-  "certifications": "docs/achievements.json"
+  "certifications": "docs/achievements.json",
+  "heroLine": "I build web apps, LLM tools, and the occasional <em>robot</em>.",
+  "githubFeed": {
+    "enabled": true,
+    "count": 6,
+    "exclude": []
+  }
 }

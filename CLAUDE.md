@@ -4,88 +4,64 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-Single-page interactive portfolio website built with vanilla HTML, CSS, and JavaScript. The primary interface is a custom terminal emulator (AvinTerm) with 60+ interactive commands. No frameworks, no build step, no tests, no linting.
+Single-page portfolio in vanilla HTML, CSS and JavaScript. No frameworks, no build step, no tests.
+The page is an editorial layout (warm black, bone text, amber accent) with a drop-down terminal
+(AvinTerm, 60+ commands) opened with the backtick key, the `terminal` button, or the floating button.
 
 ## Development Commands
 
 ```bash
-# Serve locally (required for portfolio.json fetch to work)
+# Serve locally (required: portfolio.json is loaded with XHR)
 python3 -m http.server 8000
-
-# Or open directly (some features like portfolio.json loading may not work via file://)
-open index.html
 ```
 
 ## Architecture
 
-Three files contain essentially all the code:
+- **`index.html`**: markup only, plus a synchronous XHR that loads `portfolio.json` into `window.portfolioData`.
+- **`js/site.js`**: renders every page section from `portfolio.json` and owns the motion: hero word reveal,
+  section title letter reveal, scroll reveals (`[data-reveal]`), project filter + accordion, cursor-trailing
+  image preview, magnetic buttons, top bar hide/show + progress line, NPT clock, moon phase, the live GitHub
+  "Recently pushed" feed (cached 30 min in sessionStorage), copy-email, backtick/Escape terminal keys, and the
+  dot-matrix earth texture (Natural Earth land from the world-atlas CDN; falls back to the built-in texture).
+- **`js/app.js`**: the `AvinTerm` class, `customCommands`, `Earth3D` (Three.js, real-time rotation + lunar
+  cycle), easter-egg effects, and `showNotification()` toasts. The terminal is a top drawer: dragging is
+  disabled and expand toggles the `.is-expanded` class.
+- **`css/site.css`**: page styles. Design tokens live in `:root`.
+- **`css/terminal.css`**: terminal drawer, toasts, and keyframes used by terminal commands
+  (`rainbow-bg`, `textGlitch`, `tvStatic`, `tvFlicker`, `explosionGrow`, `moonOrbit`, ...).
 
-- **`index.html`** — HTML structure, portfolio data loader script (synchronous XHR fetches `portfolio.json` into `window.portfolioData`), and DOM population logic
-- **`js/app.js`** (~3700 lines) — The `AvinTerm` class, command handlers, utility functions, Three.js earth/asteroid effects
-- **`css/app.css`** — All styling: CSS variables for theming, glassmorphism effects, responsive breakpoints (479px, 768px, 1024px, 1441px, 1921px)
+### AvinTerm commands (`js/app.js`)
 
-### Data Flow
+1. Built-ins: the `processCommand()` switch (`clear`, `echo`, `cat`, `ls`, `help`, `about`, `skills`,
+   `projects`, `project`, `github`, `demo`, `code`, ...).
+2. Custom: the `customCommands` object passed to `new AvinTerm()`.
 
-```
-portfolio.json ──(sync XHR in index.html)──> window.portfolioData
-    │
-    ├──> index.html DOMContentLoaded handler populates all HTML sections
-    │
-    └──> AvinTerm constructor reads window.portfolioData to build:
-         ├── virtualFileSystem (README.md, about.txt, contact.txt, etc.)
-         └── command output (about, skills, experience, contact, projects)
-```
+Resolution order: aliases → custom commands → built-in switch → "command not found".
+To add one: add a handler to `customCommands` and its name to `this.availableCommands` in `initializeCommands()`.
 
-### AvinTerm Command System (`js/app.js`)
+### Key globals
 
-Commands are split across two mechanisms:
-
-1. **Built-in commands** — Hardcoded in the `processCommand()` switch statement (~line 454). Handles: `clear`, `echo`, `cat`, `ls`, `help`, `exit`, `version`, `about`, `skills`, `experience`, `contact`, `resume`, `projects`, `project`, `github`, `demo`, `code`.
-
-2. **Custom commands** — Defined in the `customCommands` object (~line 1883), passed to the AvinTerm constructor via `commands` option. Handles: camera, system info, weather, news, certifications, easter eggs, destructive animations, and discovery commands.
-
-**Command resolution order**: aliases map → custom commands → built-in switch → "command not found"
-
-**To add a new command:**
-- Add the handler function to the `customCommands` object (before the `new AvinTerm()` call at ~line 3217)
-- Add the command name to `this.availableCommands` array in `initializeCommands()` (~line 806) for tab completion
-- Handlers receive `(args, fullCmd)` and return a string (HTML), a Promise, or null
-
-### Key Globals
-
-- `window.portfolioData` — All portfolio content from `portfolio.json`
-- `window.terminal` — The AvinTerm instance (created at ~line 3217)
-- `window.terminalImageStorage` — Array of captured camera photos
-- `window.earth3D` — Three.js earth scene reference
-
-### Utility Functions (outside AvinTerm class)
-
-- `showNotification()` / `shouldShowNotification()` — Toast notifications with localStorage throttling
-- `createAsteroidAttack()` — Three.js asteroid animation sequence
-- `startBrokenTVEffect()` — Visual glitch effect
-- `fetchTechNews()` / `fetchAlternativeTechNews()` — Hacker News + RSS2JSON fallback
+`window.portfolioData`, `window.terminal` (AvinTerm), `window.earth3D` (has a `paused` flag that site.js
+sets when the globe is off-screen), `window.showNotification`.
 
 ## Data-Driven Content
 
-**`portfolio.json`** (root) — All portfolio content. To customize for a different person, edit this single file:
-- Personal info: `name`, `alias`, `tagline`, `avatarUrl`, `resumeFile`
-- About: `about` (short), `aboutParagraphs` (array), `stats` (array of `{number, title}`)
-- Contact: `email`, `phone`, `location`, social links (each with `url` and `label`)
-- Skills: `skills` object (terminal display) and `skillCategories` array (HTML page grid)
-- Projects: keyed `projects` object (terminal commands) and `projectCards` array (HTML cards, each with `image`, `title`, `description`, `tags`, `codeUrl`, `demoUrl`)
-- Terminal config: `username`, `hostname`, `welcomeMessage`
+**`portfolio.json`** holds all content:
+- `name`, `alias`, `heroLine` (HTML allowed, `<em>` is highlighted), `tagline`, `avatarUrl`, `resumeFile`
+- `aboutParagraphs`, `stats` (rendered as the facts list), `contact` (email, location, socials)
+- `skills`: one row per key in the Toolkit spec sheet (commas inside parentheses are kept together)
+- `projects`: keyed object used by both the page and the terminal. Page fields: `name`, `summary`,
+  `tech`, `features`, `kind` (any of `web`, `ai`, `hardware`, `security` for the filters), `image`
+  (optional, used for the hover preview), `demo` (`"N/A"` hides it), `github` (empty string = private)
+- `githubFeed`: `{ enabled, count, exclude: [repo names] }`
 
-**`docs/achievements.json`** — Certifications, competitions, and courses. Referenced by the `certs`/`achievements` terminal commands.
-
-## Customization
-
-- **Theme**: Modify CSS variables in `:root` selector in `css/app.css`
-- **New commands**: Add to `customCommands` object + `availableCommands` array in `js/app.js`
-- **Content**: Edit `portfolio.json` — no need to touch JS or HTML
-- **Images**: Add to `assets/images/` and reference in `portfolio.json` projectCards
+**`docs/achievements.json`**: certifications etc. for the `certs` / `achievements` commands.
 
 ## External Dependencies
 
 Loaded via CDN in `index.html` (no npm/package.json):
 - Font Awesome 6.4.0 (icons)
 - Three.js r128 (3D earth globe in hero section)
+- Google Fonts: Instrument Serif, IBM Plex Sans, IBM Plex Mono
+- world-atlas@2 land-110m.json via jsDelivr (earth texture)
+- GitHub REST API, unauthenticated (Recently pushed feed)

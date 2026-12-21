@@ -1,0 +1,620 @@
+/* ==========================================================================
+   site.js: renders the page from portfolio.json and handles the motion.
+   The terminal itself lives in app.js (AvinTerm).
+   ========================================================================== */
+(function () {
+    'use strict';
+
+    var data = window.portfolioData || {};
+    var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var finePointer = window.matchMedia('(hover: hover) and (pointer: fine)').matches;
+    var TZ = 'Asia/Kathmandu';
+
+    function $(sel, root) { return (root || document).querySelector(sel); }
+    function $$(sel, root) { return Array.prototype.slice.call((root || document).querySelectorAll(sel)); }
+    function el(tag, cls, html) {
+        var n = document.createElement(tag);
+        if (cls) n.className = cls;
+        if (html != null) n.innerHTML = html;
+        return n;
+    }
+    function esc(s) {
+        return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
+            return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+    }
+
+    /* ---------------- Content ---------------- */
+
+    function renderText() {
+        var c = data.contact || {};
+        if (data.name) {
+            document.title = data.name + ' | Portfolio';
+            $('#hero-name').textContent = data.name;
+            $('#footer-text').innerHTML = '&copy; ' + (data.footerYear || new Date().getFullYear()) + ' ' + esc(data.name);
+            $('#about-avatar').alt = 'Portrait of ' + data.name;
+        }
+        if (data.alias) {
+            $('#nav-alias').textContent = data.alias.toLowerCase();
+            $('#terminal-title').textContent = 'terminal@' + data.alias.toLowerCase();
+        }
+        if (c.location) $('#hero-location').textContent = c.location;
+        if (data.heroLine) $('#hero-title').innerHTML = data.heroLine;
+        if (data.tagline) $('#hero-tagline').textContent = data.tagline;
+        if (data.avatarUrl) $('#about-avatar').src = data.avatarUrl;
+        if (data.resumeFile) $('#hero-resume-btn').href = data.resumeFile;
+        if (data.githubProfileUrl) $('#gh-link').href = data.githubProfileUrl;
+        if (c.email) {
+            $('#email-link').href = 'mailto:' + c.email;
+            $('#email-link').textContent = c.email;
+        }
+
+        // About
+        var about = $('#about-text');
+        about.innerHTML = '';
+        (data.aboutParagraphs || []).forEach(function (p, i) {
+            var para = el('p', null, p);
+            para.setAttribute('data-reveal', '');
+            para.style.setProperty('--d', (i * 0.08) + 's');
+            about.appendChild(para);
+        });
+
+        var facts = [];
+        if (c.location) facts.push(['Based in', c.location]);
+        (data.stats || []).forEach(function (s) { facts.push([s.title, s.number]); });
+        if (data.alias) facts.push(['Online as', '@' + data.alias.toLowerCase()]);
+        $('#facts').innerHTML = facts.map(function (f) {
+            return '<li data-reveal><span>' + esc(f[0]) + '</span><span>' + esc(f[1]) + '</span></li>';
+        }).join('');
+
+        // Toolkit spec sheet
+        var skills = data.skills || {};
+        $('#spec').innerHTML = Object.keys(skills).map(function (k, i) {
+            var items = String(skills[k]).split(/,(?![^()]*\))/).map(function (s) { return '<span>' + esc(s.trim()) + '</span>'; }).join('');
+            return '<div class="spec-row" data-reveal style="--d:' + (i * 0.04) + 's">' +
+                '<span class="spec-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
+                '<dt>' + esc(k) + '</dt><dd>' + items + '</dd></div>';
+        }).join('');
+
+        // Socials
+        var socials = [
+            ['GitHub', 'fab fa-github', c.github],
+            ['LinkedIn', 'fab fa-linkedin-in', c.linkedin],
+            ['X / Twitter', 'fab fa-twitter', c.twitter],
+            ['Instagram', 'fab fa-instagram', c.instagram]
+        ].filter(function (s) { return s[2] && s[2].url; });
+        $('#socials').innerHTML = socials.map(function (s, i) {
+            return '<li data-reveal style="--d:' + (i * 0.06) + 's"><a href="' + esc(s[2].url) + '" target="_blank" rel="noopener">' +
+                '<span class="s-label"><i class="' + s[1] + '"></i> ' + esc(s[0]) + '</span>' +
+                '<i class="fas fa-arrow-up-right-from-square"></i></a></li>';
+        }).join('');
+    }
+
+    /* ---------------- Work list ---------------- */
+
+    function renderWork() {
+        var list = $('#work-list');
+        var projects = data.projects || {};
+        var keys = Object.keys(projects);
+
+        list.innerHTML = keys.map(function (key, i) {
+            var p = projects[key];
+            var idx = String(i + 1).padStart(2, '0');
+            var tech = String(p.tech || '').split(',').slice(0, 3).map(function (t) { return t.trim(); }).join(' · ');
+            var links = [];
+            if (p.demo && p.demo !== 'N/A') links.push('<a href="' + esc(p.demo) + '" target="_blank" rel="noopener">Live site ↗</a>');
+            if (p.github) links.push('<a href="' + esc(p.github) + '" target="_blank" rel="noopener">Source ↗</a>');
+            if (!links.length) links.push('<span class="muted">Source is private. Happy to walk through it.</span>');
+
+            return '<li class="work-item" data-reveal style="--d:' + (i * 0.05) + 's" data-kind="' + esc((p.kind || []).join(' ')) + '" data-image="' + esc(p.image || '') + '">' +
+                '<button class="work-row" type="button" aria-expanded="false" aria-controls="wd-' + key + '">' +
+                    '<span class="work-idx">' + idx + '</span>' +
+                    '<span class="work-title">' + esc(p.name) + '</span>' +
+                    '<span class="work-meta">' + esc(tech) + '</span>' +
+                    '<span class="work-arrow"><i class="fas fa-plus"></i></span>' +
+                '</button>' +
+                '<div class="work-detail" id="wd-' + key + '" role="region"><div class="work-detail-inner"><div class="work-detail-grid">' +
+                    '<div class="work-summary"><p>' + esc(p.summary || p.description) + '</p>' +
+                        (p.image ? '<img class="work-shot" src="' + esc(p.image) + '" alt="" loading="lazy">' : '') +
+                    '</div>' +
+                    '<div class="work-side">' +
+                        '<ul class="work-features">' + (p.features || []).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
+                        '<div class="work-links">' + links.join('') + '</div>' +
+                        '<p class="work-cmd">$ project ' + esc(key) + '</p>' +
+                    '</div>' +
+                '</div></div></div>' +
+            '</li>';
+        }).join('');
+
+        // Expand / collapse (one open at a time)
+        list.addEventListener('click', function (e) {
+            var row = e.target.closest('.work-row');
+            if (!row) return;
+            var item = row.parentElement;
+            var open = item.classList.contains('is-open');
+            $$('.work-item.is-open', list).forEach(function (o) {
+                o.classList.remove('is-open');
+                $('.work-row', o).setAttribute('aria-expanded', 'false');
+            });
+            if (!open) {
+                item.classList.add('is-open');
+                row.setAttribute('aria-expanded', 'true');
+                hidePreview();
+            }
+        });
+
+        // Filters
+        $$('.filter').forEach(function (btn) {
+            btn.addEventListener('click', function () {
+                var f = btn.getAttribute('data-filter');
+                $$('.filter').forEach(function (b) {
+                    var on = b === btn;
+                    b.classList.toggle('is-active', on);
+                    b.setAttribute('aria-selected', on ? 'true' : 'false');
+                });
+                var shown = 0;
+                $$('.work-item', list).forEach(function (item) {
+                    var kinds = (item.getAttribute('data-kind') || '').split(' ');
+                    var match = f === 'all' || kinds.indexOf(f) !== -1;
+                    item.classList.toggle('is-hidden', !match);
+                    if (!match) item.classList.remove('is-open');
+                    if (match) {
+                        $('.work-idx', item).textContent = String(++shown).padStart(2, '0');
+                        if (!reduceMotion && item.animate) {
+                            item.animate(
+                                [{ opacity: 0, transform: 'translateY(14px)' }, { opacity: 1, transform: 'none' }],
+                                { duration: 550, delay: shown * 45, easing: 'cubic-bezier(0.22, 1, 0.36, 1)', fill: 'backwards' }
+                            );
+                        }
+                    }
+                });
+            });
+        });
+
+        setupPreview(list);
+    }
+
+    /* Floating preview image that trails the cursor over the work list */
+    var preview, previewImg, hidePreview = function () {};
+    function setupPreview(list) {
+        preview = $('#preview');
+        previewImg = $('img', preview);
+        if (!finePointer || reduceMotion || !preview) return;
+
+        var tx = 0, ty = 0, x = 0, y = 0, raf = null, active = false;
+
+        function loop() {
+            var dx = tx - x, dy = ty - y;
+            x += dx * 0.14;
+            y += dy * 0.14;
+            var r = Math.max(-10, Math.min(10, dx * 0.06));
+            preview.style.setProperty('--x', x + 'px');
+            preview.style.setProperty('--y', y + 'px');
+            preview.style.setProperty('--r', r + 'deg');
+            if (active || Math.abs(dx) > 0.5 || Math.abs(dy) > 0.5) raf = requestAnimationFrame(loop);
+            else raf = null;
+        }
+        function kick() { if (!raf) raf = requestAnimationFrame(loop); }
+
+        list.addEventListener('mousemove', function (e) {
+            tx = e.clientX + 40;
+            ty = e.clientY;
+            var item = e.target.closest('.work-item');
+            var src = item && !item.classList.contains('is-open') && e.target.closest('.work-row') ? item.getAttribute('data-image') : '';
+            if (src) {
+                if (previewImg.getAttribute('src') !== src) previewImg.src = src;
+                if (!active) { x = tx; y = ty; }
+                active = true;
+                preview.classList.add('is-on');
+            } else {
+                active = false;
+                preview.classList.remove('is-on');
+            }
+            kick();
+        });
+        hidePreview = function () { active = false; preview.classList.remove('is-on'); };
+        list.addEventListener('mouseleave', hidePreview);
+        window.addEventListener('scroll', hidePreview, { passive: true });
+    }
+
+    /* ---------------- GitHub log ---------------- */
+
+    var LANG = { JavaScript: '#f1e05a', TypeScript: '#3178c6', Python: '#3572A5', HTML: '#e34c26', CSS: '#563d7c',
+        'Jupyter Notebook': '#DA5B0B', Java: '#b07219', 'C++': '#f34b7d', C: '#555555', Shell: '#89e051', Go: '#00ADD8', Swift: '#F05138' };
+
+    function ago(iso) {
+        var s = (Date.now() - new Date(iso).getTime()) / 1000;
+        var units = [['year', 31536000], ['month', 2592000], ['week', 604800], ['day', 86400], ['hour', 3600], ['minute', 60]];
+        for (var i = 0; i < units.length; i++) {
+            var v = Math.floor(s / units[i][1]);
+            if (v >= 1) return v + ' ' + units[i][0] + (v > 1 ? 's' : '') + ' ago';
+        }
+        return 'just now';
+    }
+
+    function renderLog(repos) {
+        var ul = $('#gh-log');
+        if (!repos || !repos.length) {
+            ul.innerHTML = '<li class="log-empty">GitHub didn\'t answer just now. Everything is on <a href="' + esc(data.githubProfileUrl || 'https://github.com/avinrique') + '" target="_blank" rel="noopener">my profile</a>.</li>';
+            return;
+        }
+        ul.innerHTML = repos.map(function (r, i) {
+            var color = LANG[r.language] || 'var(--ink-3)';
+            return '<li data-reveal style="--d:' + (i * 0.06) + 's"><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">' +
+                '<span class="log-name">' + esc(r.name) + '<i class="fas fa-arrow-up-right-from-square"></i></span>' +
+                '<span class="log-desc">' + esc(r.description || 'No description yet.') + '</span>' +
+                '<span class="log-meta">' + (r.language ? '<span><span class="lang-dot" style="background:' + color + '"></span>' + esc(r.language) + '</span>' : '') +
+                '<span>pushed ' + ago(r.pushed_at) + '</span></span>' +
+                '</a></li>';
+        }).join('');
+        observeReveals(ul);
+    }
+
+    function loadGitHub() {
+        var cfg = data.githubFeed || {};
+        if (cfg.enabled === false) { $('#log').style.display = 'none'; $('a[href="#log"]').style.display = 'none'; return; }
+        var user = data.username || 'avinrique';
+        var count = cfg.count || 6;
+        var exclude = cfg.exclude || [];
+        var key = 'gh-log:' + user;
+
+        try {
+            var cached = JSON.parse(sessionStorage.getItem(key) || 'null');
+            if (cached && Date.now() - cached.t < 30 * 60 * 1000) { renderLog(cached.repos); return; }
+        } catch (e) { /* ignore */ }
+
+        fetch('https://api.github.com/users/' + encodeURIComponent(user) + '/repos?sort=pushed&per_page=30', { headers: { Accept: 'application/vnd.github+json' } })
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (all) {
+                var ok = all.filter(function (r) { return !r.fork && !r.archived && exclude.indexOf(r.name) === -1; });
+                var described = ok.filter(function (r) { return r.description; });
+                var repos = described.concat(ok.filter(function (r) { return !r.description; }))
+                    .slice(0, count)
+                    .sort(function (a, b) { return new Date(b.pushed_at) - new Date(a.pushed_at); })
+                    .map(function (r) { return { name: r.name, description: r.description, language: r.language, pushed_at: r.pushed_at, html_url: r.html_url }; });
+                try { sessionStorage.setItem(key, JSON.stringify({ t: Date.now(), repos: repos })); } catch (e) { /* ignore */ }
+                renderLog(repos);
+            })
+            .catch(function () { renderLog(null); });
+    }
+
+    /* ---------------- Clock, moon, reply hint ---------------- */
+
+    function npTime() {
+        var parts = new Intl.DateTimeFormat('en-GB', { timeZone: TZ, hour: '2-digit', minute: '2-digit', hour12: false }).formatToParts(new Date());
+        var h = parts.find(function (p) { return p.type === 'hour'; }).value;
+        var m = parts.find(function (p) { return p.type === 'minute'; }).value;
+        return { h: parseInt(h, 10) % 24, text: h + ':' + m };
+    }
+
+    function tickClock() {
+        var t = npTime();
+        $('#clock').textContent = t.text;
+        var city = ((data.contact && data.contact.location) || 'Biratnagar').split(',')[0];
+        var awake = t.h >= 8 && t.h < 23;
+        $('#reply-hint').innerHTML = 'It\'s <b>' + t.text + '</b> in ' + esc(city) + ' right now' +
+            (awake ? ', so I\'m probably around.' : '. I\'m probably asleep, so give me a few hours.');
+    }
+
+    function moonPhase() {
+        var P = 29.530588853;
+        var ref = Date.UTC(2000, 0, 6, 18, 14); // a known new moon
+        var age = (((Date.now() - ref) / 86400000) % P + P) % P;
+        var illum = Math.round((1 - Math.cos(2 * Math.PI * age / P)) / 2 * 100);
+        var names = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
+        var name = names[Math.floor(((age / P) * 8) + 0.5) % 8];
+        $('#moon-phase').textContent = 'Tonight: ' + name.toLowerCase() + ', ' + illum + '% lit.';
+    }
+
+    /* ---------------- Motion ---------------- */
+
+    // Split the hero headline into words that rise in, keeping inline tags like <em>
+    function splitWords(node) {
+        var i = 0;
+        function walk(n) {
+            Array.prototype.slice.call(n.childNodes).forEach(function (child) {
+                if (child.nodeType === 3) {
+                    var frag = document.createDocumentFragment();
+                    child.textContent.split(/(\s+)/).forEach(function (part) {
+                        if (!part) return;
+                        if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(' ')); return; }
+                        var w = el('span', 'w');
+                        var inner = el('span');
+                        inner.textContent = part;
+                        inner.style.setProperty('--i', i++);
+                        w.appendChild(inner);
+                        frag.appendChild(w);
+                    });
+                    n.replaceChild(frag, child);
+                } else if (child.nodeType === 1) {
+                    // wrap the whole inline element as one word
+                    var w = el('span', 'w');
+                    var inner = el('span');
+                    inner.style.setProperty('--i', i++);
+                    n.replaceChild(w, child);
+                    inner.appendChild(child);
+                    w.appendChild(inner);
+                }
+            });
+        }
+        walk(node);
+    }
+
+    function splitChars(node) {
+        var text = node.textContent;
+        node.setAttribute('aria-label', text);
+        node.innerHTML = '<span class="section-title-mask" aria-hidden="true">' + text.split('').map(function (ch, i) {
+            return ch === ' ' ? '<span class="sp"></span>' : '<span class="ch" style="--i:' + i + '">' + esc(ch) + '</span>';
+        }).join('') + '</span>';
+    }
+
+    var io;
+    function observeReveals(root) {
+        if (reduceMotion || !('IntersectionObserver' in window)) {
+            $$('[data-reveal], .section-head', root).forEach(function (n) { n.classList.add('is-in'); });
+            return;
+        }
+        if (!io) {
+            io = new IntersectionObserver(function (entries) {
+                entries.forEach(function (en) {
+                    if (en.isIntersecting) { en.target.classList.add('is-in'); io.unobserve(en.target); }
+                });
+            }, { rootMargin: '0px 0px -8% 0px', threshold: 0.12 });
+        }
+        $$('[data-reveal]:not(.is-in), .section-head:not(.is-in)', root).forEach(function (n) { io.observe(n); });
+    }
+
+    function setupScroll() {
+        var bar = $('.topbar');
+        var hero = $('.hero');
+        var navLinks = $$('.topnav a');
+        var sections = navLinks.map(function (a) { return $(a.getAttribute('href')); });
+        var lastY = window.scrollY, ticking = false;
+
+        function update() {
+            var y = window.scrollY;
+            var max = document.documentElement.scrollHeight - window.innerHeight;
+            document.documentElement.style.setProperty('--progress', max > 0 ? (y / max).toFixed(4) : 0);
+            bar.classList.toggle('is-scrolled', y > 40);
+            var menuOpen = $('#topnav').classList.contains('is-open');
+            bar.classList.toggle('is-hidden', !menuOpen && y > lastY && y > window.innerHeight * 0.6);
+            document.body.classList.toggle('is-past-hero', y > hero.offsetHeight * 0.6);
+
+            var current = -1;
+            sections.forEach(function (s, i) { if (s && s.getBoundingClientRect().top < window.innerHeight * 0.4) current = i; });
+            navLinks.forEach(function (a, i) { a.classList.toggle('is-current', i === current); });
+
+            lastY = y;
+            ticking = false;
+        }
+        window.addEventListener('scroll', function () {
+            if (!ticking) { requestAnimationFrame(update); ticking = true; }
+        }, { passive: true });
+        update();
+
+        // Mobile menu
+        var menuBtn = $('#menu-btn'), nav = $('#topnav');
+        menuBtn.addEventListener('click', function () {
+            var open = nav.classList.toggle('is-open');
+            menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+            menuBtn.textContent = open ? 'Close' : 'Menu';
+        });
+        navLinks.forEach(function (a) {
+            a.addEventListener('click', function () {
+                nav.classList.remove('is-open');
+                menuBtn.setAttribute('aria-expanded', 'false');
+                menuBtn.textContent = 'Menu';
+            });
+        });
+    }
+
+    function setupMagnetic() {
+        if (!finePointer || reduceMotion) return;
+        $$('.magnetic').forEach(function (b) {
+            b.addEventListener('mousemove', function (e) {
+                var r = b.getBoundingClientRect();
+                var dx = e.clientX - (r.left + r.width / 2);
+                var dy = e.clientY - (r.top + r.height / 2);
+                b.style.transform = 'translate(' + dx * 0.18 + 'px,' + dy * 0.28 + 'px)';
+            });
+            b.addEventListener('mouseleave', function () { b.style.transform = ''; });
+        });
+    }
+
+    // Stop drawing the earth while it is off-screen (saves battery)
+    function setupEarthPause() {
+        var fig = $('#earth-container');
+        if (!fig || !('IntersectionObserver' in window)) return;
+        new IntersectionObserver(function (entries) {
+            var visible = entries[0].isIntersecting;
+            if (window.earth3D) window.earth3D.paused = !visible;
+        }).observe(fig);
+        document.addEventListener('visibilitychange', function () {
+            if (window.earth3D) window.earth3D.paused = document.hidden;
+        });
+    }
+
+    /* Replace the earth's hand-drawn continents with a dot-matrix map built
+       from Natural Earth land outlines (world-atlas, 110m). If the fetch
+       fails the original texture stays. */
+    function upgradeEarthTexture() {
+        var earth = window.earth3D;
+        if (!earth || !earth.earth || typeof THREE === 'undefined') return;
+
+        fetch('https://cdn.jsdelivr.net/npm/world-atlas@2/land-110m.json')
+            .then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); })
+            .then(function (topo) {
+                var W = 2048, H = 1024;
+                var mask = document.createElement('canvas');
+                mask.width = W; mask.height = H;
+                var m = mask.getContext('2d');
+
+                // decode TopoJSON arcs (quantized, delta-encoded)
+                var tf = topo.transform;
+                var arcs = topo.arcs.map(function (arc) {
+                    var x = 0, y = 0;
+                    return arc.map(function (p) {
+                        x += p[0]; y += p[1];
+                        return [x * tf.scale[0] + tf.translate[0], y * tf.scale[1] + tf.translate[1]];
+                    });
+                });
+                function ring(idx) {
+                    var pts = [];
+                    idx.forEach(function (i) {
+                        var a = i < 0 ? arcs[~i].slice().reverse() : arcs[i];
+                        a.forEach(function (p, k) { if (k || !pts.length) pts.push(p); });
+                    });
+                    return pts;
+                }
+                function px(lon) { return (lon + 180) / 360 * W; }
+                function py(lat) { return (90 - lat) / 180 * H; }
+
+                m.fillStyle = '#fff';
+                topo.objects.land.geometries.forEach(function (g) {
+                    var polys = g.type === 'Polygon' ? [g.arcs] : g.arcs;
+                    polys.forEach(function (poly) {
+                        m.beginPath();
+                        poly.forEach(function (r) {
+                            var pts = ring(r);
+                            // unwrap longitudes so rings crossing the antimeridian stay continuous
+                            var un = [pts[0].slice()];
+                            for (var k = 1; k < pts.length; k++) {
+                                var lon = pts[k][0], prev = un[k - 1][0];
+                                while (lon - prev > 180) lon -= 360;
+                                while (lon - prev < -180) lon += 360;
+                                un.push([lon, pts[k][1]]);
+                            }
+                            var span = Math.abs(un[un.length - 1][0] - un[0][0]);
+                            if (span > 300) { // polar ring (Antarctica): close it along the pole
+                                un.push([un[un.length - 1][0], -90], [un[0][0], -90]);
+                            }
+                            [-360, 0, 360].forEach(function (off) {
+                                un.forEach(function (p, k) {
+                                    var X = px(p[0] + off), Y = py(p[1]);
+                                    if (k) m.lineTo(X, Y); else m.moveTo(X, Y);
+                                });
+                                m.closePath();
+                            });
+                        });
+                        m.fill('evenodd');
+                    });
+                });
+
+                var land = m.getImageData(0, 0, W, H).data;
+                var tex = document.createElement('canvas');
+                tex.width = W; tex.height = H;
+                var t = tex.getContext('2d');
+                t.fillStyle = '#100d09';
+                t.fillRect(0, 0, W, H);
+
+                // graticule
+                t.strokeStyle = 'rgba(242, 163, 58, 0.16)';
+                t.lineWidth = 1.5;
+                for (var gx = 0; gx <= W; gx += W / 24) { t.beginPath(); t.moveTo(gx, 0); t.lineTo(gx, H); t.stroke(); }
+                for (var gy = 0; gy <= H; gy += H / 12) { t.beginPath(); t.moveTo(0, gy); t.lineTo(W, gy); t.stroke(); }
+
+                // land as dots, spaced so they stay round on the sphere
+                var step = 11;
+                t.fillStyle = '#f2a33a';
+                for (var y = step / 2; y < H; y += step) {
+                    var lat = 90 - y / H * 180;
+                    var sx = step / Math.max(0.12, Math.cos(lat * Math.PI / 180));
+                    for (var x = (y / step % 2) * sx / 2; x < W; x += sx) {
+                        var i = ((y | 0) * W + (x | 0)) * 4;
+                        if (land[i + 3] > 0) {
+                            t.beginPath();
+                            t.ellipse(x, y, 3.4 * sx / step, 3.4, 0, 0, Math.PI * 2);
+                            t.fill();
+                        }
+                    }
+                }
+
+                var texture = new THREE.CanvasTexture(tex);
+                texture.anisotropy = 4;
+                var mat = earth.earth.material;
+                mat.map = texture;
+                mat.opacity = 1;
+                mat.transparent = false;
+                mat.emissive.setHex(0x0a0603);
+                mat.needsUpdate = true;
+            })
+            .catch(function () { /* keep the built-in texture */ });
+    }
+
+    /* ---------------- Terminal shortcuts ---------------- */
+
+    function openConsole() {
+        var t = window.terminal;
+        if (!t) return;
+        t.resetPosition();
+        t.showTerminal();
+    }
+    function toggleConsole() {
+        var t = window.terminal;
+        if (!t) return;
+        if (t.terminalVisible && !t.isMinimized) t.hideTerminal();
+        else openConsole();
+    }
+
+    function setupConsoleKeys() {
+        $('#console-toggle').addEventListener('click', toggleConsole);
+        document.addEventListener('keydown', function (e) {
+            var t = window.terminal;
+            if (!t) return;
+            var inTerm = e.target && e.target.id === 'avin-terminal-input';
+            var typing = !inTerm && e.target && (/^(INPUT|TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.isContentEditable);
+            if (e.key === '`' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+                e.preventDefault();
+                toggleConsole();
+            } else if (e.key === 'Escape' && t.terminalVisible) {
+                t.hideTerminal();
+                $('#console-toggle').focus();
+            }
+        });
+    }
+
+    function setupCopy() {
+        var btn = $('#copy-email');
+        btn.addEventListener('click', function () {
+            var email = (data.contact && data.contact.email) || $('#email-link').textContent;
+            var done = function () {
+                btn.classList.add('is-done');
+                btn.innerHTML = '<i class="fas fa-check"></i><span>Copied</span>';
+                setTimeout(function () {
+                    btn.classList.remove('is-done');
+                    btn.innerHTML = '<i class="far fa-copy"></i><span>Copy</span>';
+                }, 1800);
+            };
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(email).then(done, function () { window.location.href = 'mailto:' + email; });
+            } else {
+                window.location.href = 'mailto:' + email;
+            }
+        });
+    }
+
+    /* ---------------- Boot ---------------- */
+
+    document.addEventListener('DOMContentLoaded', function () {
+        renderText();
+        renderWork();
+        splitWords($('#hero-title'));
+        $$('[data-split]').forEach(splitChars);
+        observeReveals(document);
+        setupScroll();
+        setupMagnetic();
+        setupConsoleKeys();
+        setupCopy();
+        setupEarthPause();
+        moonPhase();
+        tickClock();
+        setInterval(tickClock, 20000);
+        loadGitHub();
+        window.addEventListener('load', upgradeEarthTexture);
+
+        var go = function () { requestAnimationFrame(function () { document.body.classList.add('is-loaded'); }); };
+        if (document.fonts && document.fonts.ready) {
+            Promise.race([document.fonts.ready, new Promise(function (r) { setTimeout(r, 900); })]).then(go);
+        } else go();
+    });
+})();
