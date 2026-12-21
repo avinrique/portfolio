@@ -24,6 +24,31 @@
         });
     }
 
+    /* Monochrome logos for the toolkit. Simple Icons (CDN, used as a CSS mask so
+       the logo takes the text colour) or Font Awesome brands. Anything without a
+       real logo stays plain text. */
+    var SI = 'https://cdn.jsdelivr.net/npm/simple-icons@16/icons/';
+    var LOGOS = {
+        'java': 'si:openjdk', 'javascript': 'si:javascript', 'python': 'si:python', 'shell': 'si:gnubash',
+        'react': 'si:react', 'tailwindcss': 'si:tailwindcss', 'html/css': 'si:html5', 'electron': 'si:electron',
+        'node.js': 'si:nodedotjs', 'express': 'si:express', 'mongodb': 'si:mongodb', 'postgresql': 'si:postgresql',
+        'aws': 'fa:fab fa-aws', 'docker': 'si:docker', 'ci/cd': 'si:githubactions', 'git': 'si:git',
+        'llms (gemini, gpt)': 'si:googlegemini', 'tensorflow': 'si:tensorflow', 'pytorch': 'si:pytorch',
+        'esp32': 'si:espressif', 'raspberry pi': 'si:raspberrypi', 'arduino': 'si:arduino',
+        '3d modeling': 'si:blender', 'linux': 'si:linux', 'selenium': 'si:selenium',
+        'firebase': 'si:firebase', 'typescript': 'si:typescript', 'next.js': 'si:nextdotjs'
+    };
+    function toolChip(name, j) {
+        var logo = LOGOS[name.toLowerCase()];
+        var icon = '';
+        if (logo && logo.indexOf('si:') === 0) {
+            icon = '<i class="tool-logo" style="--logo:url(' + SI + logo.slice(3) + '.svg)" aria-hidden="true"></i>';
+        } else if (logo) {
+            icon = '<i class="tool-fa ' + logo.slice(3) + '" aria-hidden="true"></i>';
+        }
+        return '<span class="tool' + (icon ? '' : ' tool-plain') + '" style="--j:' + j + '">' + icon + esc(name) + '</span>';
+    }
+
     /* ---------------- Content ---------------- */
 
     function renderText() {
@@ -70,7 +95,7 @@
         // Toolkit spec sheet
         var skills = data.skills || {};
         $('#spec').innerHTML = Object.keys(skills).map(function (k, i) {
-            var items = String(skills[k]).split(/,(?![^()]*\))/).map(function (s) { return '<span>' + esc(s.trim()) + '</span>'; }).join('');
+            var items = String(skills[k]).split(/,(?![^()]*\))/).map(function (s, j) { return toolChip(s.trim(), j); }).join('');
             return '<div class="spec-row" data-reveal style="--d:' + (i * 0.04) + 's">' +
                 '<span class="spec-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
                 '<dt>' + esc(k) + '</dt><dd>' + items + '</dd></div>';
@@ -432,6 +457,16 @@
         document.addEventListener('visibilitychange', function () {
             if (window.earth3D) window.earth3D.paused = document.hidden;
         });
+        // keep the canvas in proportion when the layout shifts (fonts loading, etc.)
+        if ('ResizeObserver' in window) {
+            new ResizeObserver(function () {
+                var E = window.earth3D;
+                if (!E || !E.renderer || !fig.offsetWidth || !fig.offsetHeight) return;
+                E.camera.aspect = fig.offsetWidth / fig.offsetHeight;
+                E.camera.updateProjectionMatrix();
+                E.renderer.setSize(fig.offsetWidth, fig.offsetHeight);
+            }).observe(fig);
+        }
     }
 
     /* Replace the earth's hand-drawn continents with a dot-matrix map built
@@ -501,6 +536,7 @@
                 });
 
                 var land = m.getImageData(0, 0, W, H).data;
+                window.__earthLand = { data: land, W: W, H: H }; // doom.js turns the planet into these dots
                 var tex = document.createElement('canvas');
                 tex.width = W; tex.height = H;
                 var t = tex.getContext('2d');
@@ -540,6 +576,21 @@
             })
             .catch(function () { /* keep the built-in texture */ });
     }
+
+    // Used by the terminal's `show <project>`: scroll to the work list and open one
+    window.openProject = function (key) {
+        var item = document.querySelector('#wd-' + key);
+        item = item && item.closest('.work-item');
+        if (!item) return;
+        var all = document.querySelector('.filter[data-filter="all"]');
+        if (item.classList.contains('is-hidden') && all) all.click();
+        if (!item.classList.contains('is-open')) item.querySelector('.work-row').click();
+        item.classList.add('is-in');
+        setTimeout(function () {
+            var y = item.getBoundingClientRect().top + window.scrollY - 90;
+            window.scrollTo({ top: y, behavior: reduceMotion ? 'auto' : 'smooth' });
+        }, 60);
+    };
 
     /* ---------------- Terminal shortcuts ---------------- */
 

@@ -26,6 +26,14 @@ python3 -m http.server 8000
 - **`js/app.js`**: the `AvinTerm` class, `customCommands`, `Earth3D` (Three.js, real-time rotation + lunar
   cycle), easter-egg effects, and `showNotification()` toasts. The terminal is a top drawer: dragging is
   disabled and expand toggles the `.is-expanded` class.
+- **`js/term-ui.js`** (loaded after app.js): how the terminal presents things. Overrides `help`, `about`,
+  `skills`, `projects [filter]`, `project <name>` (fuzzy), `certs`, `cert <n>`, `achievements`, `courses`,
+  `contact`, `resume`, `commands`; adds `show <name>` (opens the project on the page via `window.openProject`),
+  `copy email`. Output is laid out as readable documents (`.t-*` classes); command names are quiet links,
+  "did you mean" (`window.TermUI.notFound`), ghost completion (→ accepts), Ctrl+L, Ctrl+C.
+- **`js/doom.js`**: the `destroy` easter egg (`window.runDestroySequence`): full-screen globe, asteroid with
+  trail + reticle, impact, then the planet disintegrates into its own land dots (needs `window.__earthLand`
+  from site.js) with tumbling rocks and a collapsing core; CRT off, reboot log, full restore. Esc aborts.
 - **`css/site.css`**: page styles. Design tokens live in `:root`.
 - **`css/terminal.css`**: terminal drawer, toasts, and keyframes used by terminal commands
   (`rainbow-bg`, `textGlitch`, `tvStatic`, `tvFlicker`, `explosionGrow`, `moonOrbit`, ...).
@@ -63,5 +71,6 @@ Loaded via CDN in `index.html` (no npm/package.json):
 - Font Awesome 6.4.0 (icons)
 - Three.js r128 (3D earth globe in hero section)
 - Google Fonts: Instrument Serif, IBM Plex Sans, IBM Plex Mono
+- simple-icons@16 via jsDelivr (toolkit logos, used as CSS masks; map in `LOGOS` in site.js)
 - world-atlas@2 land-110m.json via jsDelivr (earth texture)
 - GitHub REST API, unauthenticated (Recently pushed feed)

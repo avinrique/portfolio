@@ -338,3 +338,140 @@ body.console-open .terminal-button { opacity: 0; pointer-events: none; transform
     100% { transform: scale(1); box-shadow: 0 0 0 0 rgba(0, 255, 0, 0); }
 }
 
+
+/* ---------- destroy sequence (js/doom.js) ---------- */
+html.doom-lock { overflow: hidden; }
+html.doom-lock .terminal-button, html.doom-lock #toast-stack, html.doom-lock .topbar { opacity: 0 !important; pointer-events: none !important; }
+.earth-container.doom-stage {
+    position: fixed !important; inset: 0; z-index: 100000;
+    width: 100vw !important; height: 100vh; height: 100dvh; aspect-ratio: auto;
+    margin: 0 !important; max-height: none;
+    opacity: 1 !important; transform: none !important; transition: none !important;
+}
+#doom-veil {
+    position: fixed; inset: 0; z-index: 99990;
+    background: radial-gradient(ellipse at center, #120d08 0%, #050403 70%);
+    opacity: 0; transition: opacity 0.7s var(--ease);
+}
+#doom-veil.on { opacity: 1; }
+#doom-hud {
+    position: fixed; inset: 0; z-index: 100002; pointer-events: none;
+    font-family: var(--mono); color: var(--amber); font-size: 0.78rem;
+    opacity: 0; transition: opacity 0.5s;
+}
+#doom-hud.on { opacity: 1; }
+.doom-log { position: absolute; bottom: 1.5rem; left: var(--pad); display: flex; flex-direction: column; gap: 0.3rem; }
+.doom-log div { animation: line-in 0.3s var(--ease) both; }
+.doom-head { color: var(--ink); letter-spacing: 0.16em; }
+.doom-red { color: #ff5a3c; }
+.doom-big { font-size: 2.4rem; letter-spacing: 0.2em; animation: doom-blink 0.5s steps(2) 4 !important; }
+@keyframes doom-blink { 50% { opacity: 0.2; } }
+.doom-abort { position: absolute; right: var(--pad); bottom: 1.5rem; color: var(--ink-3); }
+.doom-reticle {
+    position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.3s;
+}
+.doom-reticle.on { opacity: 1; }
+.doom-reticle::before {
+    content: ''; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px;
+    --c: var(--amber);
+    background:
+        linear-gradient(var(--c), var(--c)) 0 0 / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 1px 16px no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 0 / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 16px no-repeat,
+        linear-gradient(var(--c), var(--c)) 0 100% / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 1px 16px no-repeat,
+        linear-gradient(var(--c), var(--c)) 100% 100% / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 16px no-repeat;
+    animation: reticle-spin 3s linear infinite;
+}
+.doom-reticle::after { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--amber); }
+.doom-reticle.lock::after { background: #ff5a3c; }
+.doom-reticle.lock::before { --c: #ff5a3c; animation-duration: 0.6s; }
+@keyframes reticle-spin { to { transform: rotate(90deg); } }
+.doom-reticle span { position: absolute; left: 44px; top: -8px; white-space: nowrap; }
+.doom-reticle.lock span { color: #ff5a3c; }
+#doom-flash { position: fixed; inset: 0; z-index: 100003; pointer-events: none; background: #fff6e8; opacity: 0; transition: opacity 0.9s ease-out; }
+#doom-flash.on { opacity: 1; transition: none; }
+#doom-crt { position: fixed; inset: 0; z-index: 100004; pointer-events: none; }
+#doom-crt i { position: absolute; left: 0; right: 0; display: block; }
+#doom-crt .crt-top, #doom-crt .crt-bottom { height: 50%; background: #000; transform: scaleY(0); transition: transform 0.32s cubic-bezier(0.7, 0, 0.84, 0); }
+#doom-crt .crt-top { top: 0; transform-origin: top; }
+#doom-crt .crt-bottom { bottom: 0; transform-origin: bottom; }
+#doom-crt .crt-line { top: 50%; height: 2px; margin-top: -1px; background: #fff; box-shadow: 0 0 24px 6px rgba(255, 236, 210, 0.85); opacity: 0; }
+#doom-crt.off .crt-top, #doom-crt.off .crt-bottom { transform: scaleY(1); }
+#doom-crt.off .crt-line { animation: crt-line 0.95s 0.2s forwards; }
+@keyframes crt-line {
+    0% { opacity: 0; transform: scaleX(1); }
+    20% { opacity: 1; transform: scaleX(1); }
+    70% { opacity: 1; transform: scaleX(0.006) scaleY(2); }
+    100% { opacity: 0; transform: scaleX(0) scaleY(2); }
+}
+#doom-boot {
+    position: fixed; inset: 0; z-index: 100005; background: #000; opacity: 0; pointer-events: none;
+    display: flex; align-items: center; justify-content: center; padding: var(--pad);
+}
+#doom-boot.on { opacity: 1; }
+#doom-boot pre { font-family: var(--mono); font-size: 0.85rem; line-height: 1.8; color: var(--ink-2); white-space: pre-wrap; max-width: 640px; width: 100%; }
+#doom-boot .h { color: var(--amber); }
+#doom-boot .w { color: #ffcf6e; }
+#doom-veil.fade, #doom-hud.fade, #doom-boot.fade, #doom-crt.fade, #doom-flash.fade { opacity: 0 !important; transition: opacity 0.8s var(--ease) !important; }
+#doom-crt.fade i { transition: none; }
+
+/* ---------- terminal presentation (js/term-ui.js) ---------- */
+.t-block { white-space: normal; color: var(--ink-2); margin: 0.5rem 0 1.4rem; max-width: 760px; line-height: 1.65; }
+.t-block p { margin: 0; }
+.t-title {
+    display: flex; justify-content: space-between; align-items: baseline; gap: 1rem;
+    padding-bottom: 0.5rem; margin-bottom: 0.9rem; border-bottom: 1px solid var(--line);
+}
+.t-title span:first-child { color: var(--amber); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.78rem; }
+.t-title span + span { color: var(--ink-3); font-size: 0.78rem; }
+.t-name { color: var(--ink); font-size: 1.08rem; font-weight: 500; }
+.t-sub { color: var(--ink-3); margin: 0.1rem 0 0.9rem; font-size: 0.8rem; }
+.t-prose { margin-bottom: 1rem; max-width: 68ch; }
+.t-prose p + p { margin-top: 0.6rem; }
+.t-prose strong { color: var(--ink); font-weight: 500; }
+.t-label {
+    color: var(--ink-3); text-transform: uppercase; letter-spacing: 0.12em; font-size: 0.7rem;
+    margin: 1rem 0 0.45rem;
+}
+.t-title + .t-label { margin-top: 0; }
+.t-kv { display: grid; grid-template-columns: minmax(7rem, max-content) 1fr; gap: 0.35rem 2rem; margin: 0; }
+.t-kv dt { color: var(--ink-3); }
+.t-kv dd { color: var(--ink); margin: 0; min-width: 0; }
+.t-kv dd.t-dim { color: var(--ink-3); }
+.t-sep { color: var(--ink-3); opacity: 0.6; margin: 0 0.55rem; }
+.t-items { list-style: none; margin: 0; padding: 0; }
+.t-items li { display: grid; grid-template-columns: 2.2rem 1fr; padding: 0.55rem 0; border-bottom: 1px dashed var(--line); }
+.t-items li:last-child { border-bottom: 0; }
+.t-num { color: var(--ink-3); font-size: 0.78rem; padding-top: 0.12rem; }
+.t-row { display: flex; justify-content: space-between; align-items: baseline; gap: 1rem; }
+.t-meta { color: var(--ink-3); font-size: 0.78rem; white-space: nowrap; }
+.t-items .t-dim { font-size: 0.82rem; margin-top: 0.1rem; }
+.t-strong { color: var(--ink); }
+.t-dim { color: var(--ink-3); }
+.t-mono-dim { color: var(--ink-3); font-size: 0.82rem; }
+.t-list { list-style: none; margin: 0 0 0.4rem; padding: 0; }
+.t-list li { padding-left: 1.1rem; position: relative; }
+.t-list li::before { content: '–'; position: absolute; left: 0; color: var(--ink-3); }
+.t-hint { color: var(--ink-3); margin-top: 1rem !important; font-size: 0.8rem; }
+.t-welcome { margin: 0.2rem 0 1rem !important; }
+
+/* clickable command references: quiet text, not buttons */
+.t-cmd {
+    font: inherit; color: var(--ink); background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
+    border-bottom: 1px dotted rgba(242, 163, 58, 0.5); transition: color 0.15s, border-color 0.15s;
+}
+.t-hint .t-cmd, .t-kv dt .t-cmd { color: var(--amber); }
+.t-cmd:hover, .t-cmd:focus-visible { color: var(--amber); border-bottom-color: var(--amber); outline: none; }
+.t-items .t-cmd { border-bottom-color: transparent; }
+.t-items .t-cmd:hover { border-bottom-color: var(--amber); }
+.t-link { color: var(--ink) !important; text-decoration: underline; text-decoration-color: rgba(242, 163, 58, 0.5); text-underline-offset: 3px; }
+.t-link:hover { color: var(--amber) !important; }
+a.t-meta { text-decoration: none; color: var(--ink-3) !important; }
+a.t-meta:hover { color: var(--amber) !important; }
+
+.avin-terminal-input-area { position: relative; }
+.t-ghost { position: absolute; pointer-events: none; color: var(--ink-3); white-space: pre; opacity: 0.7; }
+@media (max-width: 640px) {
+    .t-kv { grid-template-columns: 1fr; gap: 0; }
+    .t-kv dt { margin-top: 0.45rem; }
+    .t-row { flex-direction: column; gap: 0; }
+}

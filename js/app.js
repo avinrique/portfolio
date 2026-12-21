@@ -659,8 +659,8 @@ case 'contact':
     
 
             default:
-                output.className = 'avin-terminal-line avin-terminal-error';
-                output.innerHTML = `Command not found: ${commandName}`;
+                output.className = 'avin-terminal-line';
+                output.innerHTML = window.TermUI ? window.TermUI.notFound(commandName, this) : `Command not found: ${commandName}`;
         }
     }
     
@@ -1006,13 +1006,14 @@ case 'contact':
                 this.scene = new THREE.Scene();
                 
                 // Camera setup
+                // narrow lens from further back: same framing, no edge stretching
                 this.camera = new THREE.PerspectiveCamera(
-                    75, 
-                    this.container.offsetWidth / this.container.offsetHeight, 
-                    0.1, 
-                    1000
+                    38,
+                    this.container.offsetWidth / this.container.offsetHeight,
+                    1,
+                    3000
                 );
-                this.camera.position.z = 390;
+                this.camera.position.z = 860;
                 
                 // Renderer setup
                 this.renderer = new THREE.WebGLRenderer({ 
@@ -1020,6 +1021,7 @@ case 'contact':
                     alpha: true,
                     antialias: true 
                 });
+                this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
                 this.renderer.setSize(this.container.offsetWidth, this.container.offsetHeight);
                 this.renderer.setClearColor(0x000000, 0);
                 
@@ -1049,16 +1051,15 @@ case 'contact':
             }
             
             createMoon() {
-                // Moon geometry (larger for better visibility)
-                const moonGeometry = new THREE.SphereGeometry(30, 32, 32);
-                
-                // Create moon material with subtle texture
+                const moonGeometry = new THREE.SphereGeometry(30, 64, 48);
+                const tex = this.createMoonTextures();
                 const moonMaterial = new THREE.MeshPhongMaterial({
-                    map: this.createMoonTexture(),
-                    transparent: true,
-                    opacity: 1.0, // Make fully opaque
-                    emissive: 0x333333, // Brighter glow so it's more visible
-                    shininess: 10
+                    map: tex.map,
+                    bumpMap: tex.bumpMap,
+                    bumpScale: 0.9,
+                    emissive: 0x0d0c0a,
+                    shininess: 3,
+                    specular: 0x111111
                 });
                 
                 this.moon = new THREE.Mesh(moonGeometry, moonMaterial);
@@ -1151,118 +1152,114 @@ case 'contact':
                 };
             }
             
-            createMoonTexture() {
-                const canvas = document.createElement('canvas');
-                canvas.width = 256;
-                canvas.height = 128;
-                const ctx = canvas.getContext('2d');
-                
-                // Create moon surface (lighter gray/beige color)
-                ctx.fillStyle = '#6b6b5a'; // More realistic moon color
-                ctx.fillRect(0, 0, 256, 128);
-                
-                // Add maria (dark spots - lunar seas)
-                ctx.fillStyle = '#4a4a3d';
-                ctx.globalAlpha = 0.7;
-                
-                // Large maria spots
-                ctx.beginPath();
-                ctx.arc(80, 50, 25, 0, 2 * Math.PI);
-                ctx.fill();
-                
-                ctx.beginPath();
-                ctx.arc(180, 70, 20, 0, 2 * Math.PI);
-                ctx.fill();
-                
-                ctx.beginPath();
-                ctx.arc(120, 90, 18, 0, 2 * Math.PI);
-                ctx.fill();
-                
-                ctx.beginPath();
-                ctx.arc(200, 40, 15, 0, 2 * Math.PI);
-                ctx.fill();
-                
-                ctx.beginPath();
-                ctx.arc(40, 80, 12, 0, 2 * Math.PI);
-                ctx.fill();
-                
-                // Large craters (darker than surface)
-                ctx.fillStyle = '#555549';
-                ctx.globalAlpha = 0.8;
-                for (let i = 0; i < 12; i++) {
-                    const x = Math.random() * 256;
-                    const y = Math.random() * 128;
-                    const radius = Math.random() * 10 + 4;
-                    
-                    ctx.beginPath();
-                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
-                    ctx.fill();
-                    
-                    // Add crater rim (lighter)
-                    ctx.strokeStyle = '#757563';
-                    ctx.lineWidth = 1;
-                    ctx.globalAlpha = 0.6;
-                    ctx.stroke();
+            // Procedural moon: maria roughly where the real ones sit, craters as
+            // height (bump map) so the light picks out their rims, and a few
+            // young ray craters. Seeded, so it looks the same on every visit.
+            createMoonTextures() {
+                const W = 1024, H = 512;
+                let seed = 1969;
+                const rnd = () => { seed = (seed * 1664525 + 1013904223) >>> 0; return seed / 4294967296; };
+
+                // value noise for large-scale tone and fine grain
+                const G = 64, grid = new Float32Array(G * G);
+                for (let i = 0; i < grid.length; i++) grid[i] = rnd();
+                const sm = t => t * t * (3 - 2 * t);
+                const noise = (x, y) => {
+                    const xi = Math.floor(x), yi = Math.floor(y), xf = sm(x - xi), yf = sm(y - yi);
+                    const g = (a, b) => grid[((b % G + G) % G) * G + ((a % G + G) % G)];
+                    const top = g(xi, yi) + (g(xi + 1, yi) - g(xi, yi)) * xf;
+                    const bot = g(xi, yi + 1) + (g(xi + 1, yi + 1) - g(xi, yi + 1)) * xf;
+                    return top + (bot - top) * yf;
+                };
+                const fbm = (x, y) => { let v = 0, a = 0.5, f = 1; for (let o = 0; o < 5; o++) { v += a * noise(x * f, y * f); a *= 0.5; f *= 2.03; } return v; };
+
+                // maria: [lat, lon, radius in degrees]
+                const maria = [
+                    [33, -16, 19], [20, -55, 24], [5, -40, 16], [28, 17, 10], [8, 31, 12],
+                    [17, 59, 7], [-8, 51, 9], [-21, -17, 10], [-15, 35, 6], [-24, -39, 7], [56, 0, 6], [57, -20, 5], [56, 20, 5]
+                ];
+
+                // per-pixel pass at half resolution, then scaled up; craters are drawn at full size
+                const w = W / 2, h = H / 2;
+                const small = (fill) => { const c = document.createElement('canvas'); c.width = w; c.height = h; const g = c.getContext('2d'); const img = g.createImageData(w, h); fill(img.data); g.putImageData(img, 0, 0); return c; };
+                const mareAt = new Float32Array(w * h);
+                for (let y = 0; y < h; y++) {
+                    const lat = 90 - (y / h) * 180, cl = Math.cos(lat * Math.PI / 180);
+                    for (let x = 0; x < w; x++) {
+                        const lon = (x / w) * 360 - 180;
+                        const wobble = (fbm(x / 20, y / 20) - 0.5) * 0.7;
+                        let mare = 0;
+                        for (let m = 0; m < maria.length; m++) {
+                            const mr = maria[m];
+                            let dl = lon - mr[1]; if (dl > 180) dl -= 360; if (dl < -180) dl += 360;
+                            const d = Math.hypot(dl * cl, lat - mr[0]) / mr[2];
+                            if (d < 1.4) mare = Math.max(mare, 1 - sm(Math.min(1, Math.max(0, (d - 0.55 + wobble) / 0.6))));
+                        }
+                        mareAt[y * w + x] = mare;
+                    }
                 }
-                
-                // Medium craters
-                ctx.fillStyle = '#4f4f43';
-                ctx.globalAlpha = 0.6;
-                for (let i = 0; i < 25; i++) {
-                    const x = Math.random() * 256;
-                    const y = Math.random() * 128;
-                    const radius = Math.random() * 5 + 2;
-                    
-                    ctx.beginPath();
-                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
-                    ctx.fill();
-                }
-                
-                // Small craters
-                ctx.fillStyle = '#3f3f35';
-                ctx.globalAlpha = 0.5;
-                for (let i = 0; i < 40; i++) {
-                    const x = Math.random() * 256;
-                    const y = Math.random() * 128;
-                    const radius = Math.random() * 2 + 1;
-                    
-                    ctx.beginPath();
-                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
-                    ctx.fill();
-                }
-                
-                // Add highlands (lighter spots)
-                ctx.fillStyle = '#7a7a67';
-                ctx.globalAlpha = 0.4;
-                for (let i = 0; i < 30; i++) {
-                    const x = Math.random() * 256;
-                    const y = Math.random() * 128;
-                    const radius = Math.random() * 6 + 2;
-                    
-                    ctx.beginPath();
-                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
-                    ctx.fill();
-                }
-                
-                // Add some bright spots (recent impacts)
-                ctx.fillStyle = '#8a8a75';
-                ctx.globalAlpha = 0.3;
-                for (let i = 0; i < 15; i++) {
-                    const x = Math.random() * 256;
-                    const y = Math.random() * 128;
-                    const radius = Math.random() * 3 + 1;
-                    
-                    ctx.beginPath();
-                    ctx.arc(x, y, radius, 0, 2 * Math.PI);
-                    ctx.fill();
-                }
-                
-                const texture = new THREE.CanvasTexture(canvas);
-                texture.wrapS = THREE.RepeatWrapping;
-                texture.wrapT = THREE.RepeatWrapping;
-                return texture;
+                const colorSmall = small(d => {
+                    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+                        const v = (0.62 + (fbm(x / 45, y / 45) - 0.5) * 0.22 + (noise(x / 1.5, y / 1.5) - 0.5) * 0.06) * (1 - mareAt[i] * 0.56);
+                        d[i * 4] = v * 232; d[i * 4 + 1] = v * 226; d[i * 4 + 2] = v * 214; d[i * 4 + 3] = 255;
+                    }
+                });
+                const bumpSmall = small(d => {
+                    for (let y = 0, i = 0; y < h; y++) for (let x = 0; x < w; x++, i++) {
+                        const v = 128 + (fbm(x / 6, y / 6) - 0.5) * 60 - mareAt[i] * 18;
+                        d[i * 4] = d[i * 4 + 1] = d[i * 4 + 2] = v; d[i * 4 + 3] = 255;
+                    }
+                });
+
+                const color = document.createElement('canvas'); color.width = W; color.height = H;
+                const bump = document.createElement('canvas'); bump.width = W; bump.height = H;
+                const cx = color.getContext('2d'), bx = bump.getContext('2d');
+                cx.drawImage(colorSmall, 0, 0, W, H);
+                bx.drawImage(bumpSmall, 0, 0, W, H);
+
+                // craters (power-law sizes), stretched near the poles to stay round on the sphere
+                const crater = (x, y, r, young) => {
+                    const lat = 90 - (y / H) * 180;
+                    const sx = 1 / Math.max(0.25, Math.cos(lat * Math.PI / 180));
+                    const reach = r * (young ? 13 : 1.4) * sx;
+                    [-W, 0, W].filter(off => x + off + reach > 0 && x + off - reach < W).forEach(off => {
+                        bx.save(); bx.translate(x + off, y); bx.scale(sx, 1);
+                        let g = bx.createRadialGradient(0, 0, 0, 0, 0, r * 1.35);
+                        g.addColorStop(0, 'rgba(60,60,60,0.55)'); g.addColorStop(0.62, 'rgba(85,85,85,0.4)');
+                        g.addColorStop(0.76, 'rgba(200,200,200,0.45)'); g.addColorStop(0.88, 'rgba(150,150,150,0.15)'); g.addColorStop(1, 'rgba(128,128,128,0)');
+                        bx.fillStyle = g; bx.beginPath(); bx.arc(0, 0, r * 1.35, 0, Math.PI * 2); bx.fill(); bx.restore();
+
+                        cx.save(); cx.translate(x + off, y); cx.scale(sx, 1);
+                        g = cx.createRadialGradient(0, 0, 0, 0, 0, r * (young ? 2.4 : 1.2));
+                        if (young) { g.addColorStop(0, 'rgba(255,252,244,0.55)'); g.addColorStop(0.45, 'rgba(255,250,240,0.25)'); g.addColorStop(1, 'rgba(255,250,240,0)'); }
+                        else { g.addColorStop(0, 'rgba(0,0,0,0.12)'); g.addColorStop(0.7, 'rgba(255,255,255,0.08)'); g.addColorStop(1, 'rgba(0,0,0,0)'); }
+                        cx.fillStyle = g; cx.beginPath(); cx.arc(0, 0, r * (young ? 2.4 : 1.2), 0, Math.PI * 2); cx.fill();
+                        if (young) { // ejecta rays
+                            cx.strokeStyle = 'rgba(255,250,240,0.13)';
+                            for (let k = 0; k < 14; k++) {
+                                const a = rnd() * Math.PI * 2, len = r * (4 + rnd() * 9);
+                                cx.lineWidth = 0.6 + rnd() * 1.6;
+                                cx.beginPath(); cx.moveTo(Math.cos(a) * r, Math.sin(a) * r); cx.lineTo(Math.cos(a) * len, Math.sin(a) * len); cx.stroke();
+                            }
+                        }
+                        cx.restore();
+                    });
+                };
+                for (let i = 0; i < 900; i++) crater(rnd() * W, 20 + rnd() * (H - 40), 0.8 + Math.pow(rnd(), 4.5) * 18, false);
+                crater(W * 0.47, H * 0.74, 7, true); // Tycho-ish
+                crater(W * 0.44, H * 0.44, 8, true); // Copernicus-ish
+                crater(W * 0.38, H * 0.46, 4, true); // Kepler-ish
+
+                const map = new THREE.CanvasTexture(color);
+                const bumpMap = new THREE.CanvasTexture(bump);
+                [map, bumpMap].forEach(t => { t.wrapS = THREE.RepeatWrapping; t.anisotropy = 4; });
+                return { map, bumpMap };
             }
-            
+
+            createMoonTexture() {
+                return this.createMoonTextures().map;
+            }
+
             updateMoonPosition() {
                 if (this.moon) {
                     // Calculate moon position in diagonal orbit around Earth
@@ -1570,11 +1567,11 @@ case 'contact':
             
             addLights() {
                 // Very subtle ambient lighting
-                const ambientLight = new THREE.AmbientLight(0xfff1dc, 0.55);
+                const ambientLight = new THREE.AmbientLight(0xfff1dc, 0.32);
                 this.scene.add(ambientLight);
                 
                 // Subtle directional light
-                const directionalLight = new THREE.DirectionalLight(0xffe2b8, 0.7);
+                const directionalLight = new THREE.DirectionalLight(0xffe9cc, 1.05);
                 directionalLight.position.set(200, 200, 200);
                 this.scene.add(directionalLight);
                 
@@ -1750,7 +1747,7 @@ case 'contact':
                         earthMaterial.emissive.setHex(0x2b1a06); // Original dim cyan
                         
                         moonMaterial.opacity = 1.0;
-                        moonMaterial.emissive.setHex(0x333333); // Original gray
+                        moonMaterial.emissive.setHex(0x0d0c0a);
                     }
                 }
             }
@@ -2904,325 +2901,21 @@ User agent: ${userAgent}`;
         return output;
     },
     
-    // EPIC DESTRUCTION EASTER EGG
+    // Easter egg: full-screen asteroid strike, then a reboot (see js/doom.js)
     destroy: () => {
-        setTimeout(() => {
-            // Step 1: Close terminal with dramatic message
-            showNotification('System Alert', '⚠️ DESTRUCTION SEQUENCE INITIATED! EVACUATE IMMEDIATELY!', 3000);
-            
-            setTimeout(() => {
-                // Hide terminal
-                if (window.terminal) {
-                    window.terminal.hideTerminal();
-                }
-                
-                // Step 2: Asteroid animation
-                createAsteroidAttack();
-                
-            }, 2000);
-            
-        }, 500);
-        
-        return `<span class="avin-terminal-error">💀 INITIATING PLANETARY DESTRUCTION SEQUENCE...</span><br>
-                <span class="avin-terminal-error">🚨 WARNING: ASTEROID INCOMING!</span><br>
-                <span class="avin-terminal-info">📡 Closing all communications...</span>`;
+        if (typeof window.runDestroySequence !== 'function') return '<span class="avin-terminal-error">destroy: module not loaded</span>';
+        setTimeout(() => window.runDestroySequence(), 900);
+        return `<span class="avin-terminal-error">destroy: this ends the world. proceeding anyway.</span>
+<span class="t-dim">press esc at any point to call it off.</span>`;
     },
-    
+
     // Aliases for destroy command
-    destruct: () => commands.destroy(),
-    nuke: () => commands.destroy(),
-    boom: () => commands.destroy(),
-    kaboom: () => commands.destroy()
+    destruct: () => customCommands.destroy(),
+    nuke: () => customCommands.destroy(),
+    boom: () => customCommands.destroy(),
+    kaboom: () => customCommands.destroy()
 };
 
-// Asteroid destruction sequence  
-function createAsteroidAttack() {
-    // Step 1: Keep everything exactly as original - no changes to scene size or positions
-    
-    // Step 2: Create 3D asteroid in the Three.js scene
-    if (window.earth3D && window.earth3D.scene) {
-        setTimeout(() => {
-            // Create 3D asteroid geometry (moon-sized)
-            const asteroidGeometry = new THREE.SphereGeometry(15, 16, 12);
-            
-            // Make it irregular by modifying vertices
-            const vertices = asteroidGeometry.attributes.position.array;
-            for (let i = 0; i < vertices.length; i += 3) {
-                const vertex = new THREE.Vector3(vertices[i], vertices[i + 1], vertices[i + 2]);
-                vertex.multiplyScalar(0.8 + Math.random() * 0.4);
-                vertices[i] = vertex.x;
-                vertices[i + 1] = vertex.y;
-                vertices[i + 2] = vertex.z;
-            }
-            asteroidGeometry.attributes.position.needsUpdate = true;
-            asteroidGeometry.computeVertexNormals();
-            
-            // Create heated asteroid material with front glow
-            const asteroidMaterial = new THREE.MeshLambertMaterial({
-                color: 0x884444,
-                emissive: 0x331100
-            });
-            
-            // Add a glowing front part
-            const frontGlow = new THREE.SphereGeometry(12, 12, 8);
-            const frontGlowMaterial = new THREE.MeshBasicMaterial({
-                color: 0xff4400,
-                transparent: true,
-                opacity: 0.6
-            });
-            const frontGlowMesh = new THREE.Mesh(frontGlow, frontGlowMaterial);
-            frontGlowMesh.position.set(8, 0, 0); // Position at front of asteroid
-            
-            const asteroid = new THREE.Mesh(asteroidGeometry, asteroidMaterial);
-            
-            // Create trailing particles
-            const particles = [];
-            const particleGeometry = new THREE.SphereGeometry(0.5, 4, 4);
-            for (let i = 0; i < 8; i++) {
-                const particleMaterial = new THREE.MeshBasicMaterial({
-                    color: Math.random() > 0.5 ? 0xff6600 : 0xffaa00,
-                    transparent: true,
-                    opacity: 0.8
-                });
-                const particle = new THREE.Mesh(particleGeometry, particleMaterial);
-                particle.position.set(
-                    -15 - (i * 3), // Trail behind asteroid
-                    (Math.random() - 0.5) * 4,
-                    (Math.random() - 0.5) * 4
-                );
-                particles.push(particle);
-            }
-            
-            // Create asteroid group with main body, front glow, and particles
-            const asteroidGroup = new THREE.Group();
-            asteroidGroup.add(asteroid);
-            asteroidGroup.add(frontGlowMesh);
-            particles.forEach(particle => asteroidGroup.add(particle));
-            
-            // Position asteroid group front-left and slightly above Earth
-            asteroidGroup.position.set(-200, 80, 150); // Front-left, above, closer to viewer
-            
-            // Add to scene
-            window.earth3D.scene.add(asteroidGroup);
-            window.earth3D.asteroid = asteroidGroup;
-            
-            // Step 3: Animate collision with distance-based collision detection
-            const earth = window.earth3D.earth;
-            const earthRadius = earth ? earth.geometry.parameters.radius : 50;
-            const asteroidRadius = 15;
-            const earthPos = earth ? earth.position : { x: 0, y: 0, z: 0 };
-            
-            // Starting position and movement direction
-            const startPos = { x: -200, y: 80, z: 150 };
-            const direction = { x: 3, y: -1.2, z: -2 }; // Movement per frame
-            
-            const animateCollision = () => {
-                // Calculate distance between asteroid center and Earth center
-                const dx = asteroidGroup.position.x - earthPos.x;
-                const dy = asteroidGroup.position.y - earthPos.y;
-                const dz = asteroidGroup.position.z - earthPos.z;
-                const distance = Math.sqrt(dx*dx + dy*dy + dz*dz);
-                
-                // Check if surfaces are touching (with slight penetration)
-                const collisionDistance = earthRadius + asteroidRadius - 8; // 8 units penetration
-                
-                if (distance > collisionDistance) {
-                    // Move asteroid towards Earth
-                    asteroidGroup.position.x += direction.x;
-                    asteroidGroup.position.y += direction.y;
-                    asteroidGroup.position.z += direction.z;
-                    
-                    // Rotate asteroid as it approaches
-                    asteroidGroup.rotation.x += 0.1;
-                    asteroidGroup.rotation.y += 0.05;
-                    asteroidGroup.rotation.z += 0.03;
-                    
-                    // Animate particles - subtle flickering and movement
-                    particles.forEach((particle, index) => {
-                        particle.material.opacity = 0.6 + Math.random() * 0.4;
-                        particle.position.y += (Math.random() - 0.5) * 0.2;
-                        particle.position.z += (Math.random() - 0.5) * 0.2;
-                    });
-                    
-                    requestAnimationFrame(animateCollision);
-                } else {
-                    // COLLISION IMPACT
-                    // Get exact collision point
-                    const collisionPoint = {
-                        x: asteroidGroup.position.x,
-                        y: asteroidGroup.position.y,
-                        z: asteroidGroup.position.z
-                    };
-                    
-                    // Create impact particles at collision point
-                    const impactParticles = [];
-                    for (let i = 0; i < 15; i++) {
-                        const impactParticleGeometry = new THREE.SphereGeometry(0.8, 4, 4);
-                        const impactParticleMaterial = new THREE.MeshBasicMaterial({
-                            color: Math.random() > 0.6 ? 0xff0000 : (Math.random() > 0.5 ? 0xff6600 : 0xffaa00),
-                            transparent: true,
-                            opacity: 1.0
-                        });
-                        const impactParticle = new THREE.Mesh(impactParticleGeometry, impactParticleMaterial);
-                        
-                        // Position at collision point with slight random spread
-                        impactParticle.position.set(
-                            collisionPoint.x + (Math.random() - 0.5) * 8,
-                            collisionPoint.y + (Math.random() - 0.5) * 8,
-                            collisionPoint.z + (Math.random() - 0.5) * 8
-                        );
-                        
-                        // Add velocity for explosion effect
-                        impactParticle.velocity = {
-                            x: (Math.random() - 0.5) * 4,
-                            y: (Math.random() - 0.5) * 4,
-                            z: (Math.random() - 0.5) * 4
-                        };
-                        
-                        window.earth3D.scene.add(impactParticle);
-                        impactParticles.push(impactParticle);
-                    }
-                    
-                    // Animate impact particles
-                    let impactTime = 0;
-                    const animateImpact = () => {
-                        if (impactTime < 60) { // 60 frames of impact animation
-                            impactTime++;
-                            
-                            impactParticles.forEach(particle => {
-                                // Move particles outward
-                                particle.position.x += particle.velocity.x;
-                                particle.position.y += particle.velocity.y;
-                                particle.position.z += particle.velocity.z;
-                                
-                                // Fade particles over time
-                                particle.material.opacity = Math.max(0, 1.0 - (impactTime / 60));
-                                
-                                // Slow down particles
-                                particle.velocity.x *= 0.98;
-                                particle.velocity.y *= 0.98;
-                                particle.velocity.z *= 0.98;
-                            });
-                            
-                            requestAnimationFrame(animateImpact);
-                        } else {
-                            // Remove impact particles
-                            impactParticles.forEach(particle => {
-                                window.earth3D.scene.remove(particle);
-                            });
-                        }
-                    };
-                    animateImpact();
-                    
-                    // Make Earth shake and crack
-                    const earth = window.earth3D.earth;
-                    if (earth) {
-                        let shakeIntensity = 0.3;
-                        const earthShake = () => {
-                            if (shakeIntensity > 0) {
-                                earth.position.x = (Math.random() - 0.5) * shakeIntensity;
-                                earth.position.y = (Math.random() - 0.5) * shakeIntensity;
-                                earth.position.z = (Math.random() - 0.5) * shakeIntensity;
-                                shakeIntensity *= 0.95;
-                                requestAnimationFrame(earthShake);
-                            } else {
-                                earth.position.set(0, 0, 0);
-                            }
-                        };
-                        earthShake();
-                    }
-                    
-                    // Remove asteroid group after impact
-                    window.earth3D.scene.remove(asteroidGroup);
-                    
-                    // Start broken TV effect directly after collision
-                    setTimeout(() => {
-                        startBrokenTVEffect();
-                    }, 500);
-                }
-            };
-            
-            // Start collision animation after 1 second
-            setTimeout(animateCollision, 1000);
-            
-        }, 1000);
-    }
-}
-
-function createKaboomExplosion() {
-    // Simple KABOOM explosion
-    const explosion = document.createElement('div');
-    explosion.style.cssText = `
-        position: fixed;
-        top: 50%;
-        left: 50%;
-        transform: translate(-50%, -50%);
-        font-size: 200px;
-        z-index: 100001;
-        color: #ff4444;
-        text-shadow: 0 0 50px #ff0000;
-        animation: explosionGrow 1s ease-out;
-    `;
-    explosion.innerHTML = '💥';
-    document.body.appendChild(explosion);
-    
-    // Change to KABOOM text
-    setTimeout(() => {
-        explosion.innerHTML = 'KABOOM!';
-        explosion.style.fontSize = '120px';
-        explosion.style.fontWeight = 'bold';
-        explosion.style.fontFamily = 'Impact, Arial Black, sans-serif';
-    }, 500);
-    
-    // Remove explosion after animation
-    setTimeout(() => {
-        document.body.removeChild(explosion);
-    }, 1500);
-}
-
-function startBrokenTVEffect() {
-    // Create broken TV overlay
-    const brokenTV = document.createElement('div');
-    brokenTV.className = 'broken-tv-overlay';
-    brokenTV.style.cssText = `
-        position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        background: repeating-linear-gradient(
-            0deg,
-            transparent,
-            transparent 2px,
-            rgba(255,255,255,0.03) 2px,
-            rgba(255,255,255,0.03) 4px
-        );
-        z-index: 99999;
-        animation: tvStatic 0.1s infinite, tvFlicker 0.3s infinite;
-        pointer-events: none;
-    `;
-    document.body.appendChild(brokenTV);
-    
-    // Make all text glitchy
-    document.body.style.animation = 'textGlitch 0.2s infinite';
-    
-    // After 2 seconds of broken TV, close tab directly
-    setTimeout(() => {
-        // Close the tab immediately
-        window.close();
-        
-        // Fallback if window.close() doesn't work (some browsers block it)
-        // Try alternative methods
-        if (window.opener) {
-            window.opener = null;
-            window.open('', '_self');
-            window.close();
-        } else {
-            // Last resort: navigate to about:blank
-            window.location.href = 'about:blank';
-        }
-    }, 2000);
-}
             // Initialize terminal
             const pd = window.portfolioData || {};
             window.terminal = new AvinTerm({
