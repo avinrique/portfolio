@@ -3,7 +3,7 @@
   "username": "avinrique",
   "hostname": "avinterm",
   "alias": "Avinrique",
-  "tagline": "Full-stack developer · LLM tools · Embedded hardware",
+  "tagline": "Founder, Earthling Aid Tech · Full-stack developer · Embedded hardware",
   "avatarUrl": "https://avatars.githubusercontent.com/u/67151782?v=4",
   "resumeFile": "assets/Abhinav_Gupta_Resume.pdf",
   "welcomeMessage": "Welcome to AvinPortfolio v1.0.0! Type \"help\" to start.",
@@ -16,16 +16,16 @@
   ],
   "stats": [
     {
-      "number": "3+",
-      "title": "Years of Experience"
+      "number": "Founder, Earthling Aid Tech",
+      "title": "Company"
     },
     {
-      "number": "25+",
-      "title": "Projects Built"
+      "number": "3+ years",
+      "title": "Building"
     },
     {
-      "number": "20+",
-      "title": "Technologies Used"
+      "number": "Information Science and Engineering, BMSIT Bangalore",
+      "title": "Education"
     }
   ],
   "contact": {
@@ -47,55 +47,23 @@
     "twitter": {
       "url": "https://x.com/avinrique",
       "label": "@avinrique"
-    }
+    },
+    "coords": [
+      26.45,
+      87.28
+    ]
   },
   "skills": {
-    "Languages": "Java, JavaScript, Python, Shell",
-    "Frontend": "React, TailwindCSS, HTML/CSS, Electron",
-    "Backend": "Node.js, Express, MongoDB, PostgreSQL",
+    "Languages": "Java, JavaScript, TypeScript, Python, Shell",
+    "Frontend": "React, Next.js, TailwindCSS, HTML/CSS, Electron",
+    "Backend": "Node.js, Express, MongoDB, PostgreSQL, Redis",
     "DevOps": "AWS, Azure, Docker, CI/CD, Git",
     "AI": "LLMs (Gemini, GPT), Deep Learning, TensorFlow, PyTorch, TTS/STT",
-    "Cybersecurity": "Penetration Testing, Network Security, Shell Scripting",
+    "Cybersecurity": "Penetration Testing, Network Security, CIS Benchmarks",
     "Hardware": "ESP32, Raspberry Pi, Arduino, ATtiny85, IoT, Robotics",
-    "Other": "3D Modeling, DevOps, Linux, Automation, Selenium"
+    "Other": "Linux, Automation, Selenium, 3D Modeling"
   },
   "projects": {
-    "dineview": {
-      "name": "DineView",
-      "description": "QR-based restaurant ordering SaaS with AR menu previews and kitchen display",
-      "tech": "Next.js, React, TypeScript, PostgreSQL, Redis, Socket.IO, Docker",
-      "features": [
-        "QR-based ordering system",
-        "AR menu previews with Three.js",
-        "Real-time kitchen display",
-        "Admin dashboard"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/dineview",
-      "kind": [
-        "web"
-      ],
-      "image": "",
-      "summary": "QR ordering for restaurants: AR previews of dishes, a live kitchen display, and an admin panel. Dockerised end to end."
-    },
-    "whatsappai": {
-      "name": "WhatsApp AI Assistant",
-      "description": "Intelligent WhatsApp assistant that learns communication patterns with auto-reply",
-      "tech": "whatsapp-web.js, OpenAI GPT-4o, LanceDB, Express, Socket.io",
-      "features": [
-        "Communication pattern learning",
-        "Chain-of-thought reply engine",
-        "Style profiling",
-        "Web dashboard"
-      ],
-      "demo": "N/A",
-      "github": "https://github.com/avinrique/whatsappai",
-      "kind": [
-        "ai"
-      ],
-      "image": "",
-      "summary": "A WhatsApp assistant that learns how you write, drafts replies with a chain-of-thought engine, and runs from a web dashboard."
-    },
     "prepzer0": {
       "name": "Prepzer0",
       "description": "AI-proctored placement testing platform with secure exams and cheating detection",
@@ -106,32 +74,49 @@
         "Admin analytics dashboard",
         "Live camera stream monitoring"
       ],
-      "demo": "N/A",
+      "demo": "https://prepzer0.co.in",
       "github": "",
       "kind": [
         "web",
         "ai"
       ],
-      "image": "assets/images/prep.png",
-      "summary": "Placement tests with AI proctoring: face and phone detection, live camera monitoring, and an analytics dashboard for admins."
+      "image": "assets/images/prepzer0.webp",
+      "summary": "Placement tests with an AI proctor, built as a lower-cost alternative to HackerEarth for colleges and recruiters.",
+      "role": "Project lead and developer, ongoing",
+      "how": "Candidates work through MCQ and programming rounds while the proctor watches the camera for extra faces and phones. Admins can follow the streams live and read the results on an analytics dashboard. It is live at Sai Vidya Institute of Technology and East Horizon School."
     },
-    "autocisguard": {
-      "name": "AutoCIS-Guard",
-      "description": "Automated CIS benchmark auditing tool for Linux and Windows with GUI reports",
-      "tech": "Electron, PowerShell, Bash, Python",
+    "dineview": {
+      "name": "DineView",
+      "description": "QR-based restaurant ordering SaaS with AR menu previews and kitchen display",
+      "tech": "Next.js, TypeScript, PostgreSQL, Redis, Express, Prisma, Socket.IO, Docker",
       "features": [
-        "CIS benchmark compliance checking",
-        "Cross-platform (Linux & Windows)",
-        "GUI-based report generation",
-        "Automated security auditing"
+        "Dish previews with WebXR and AR Quick Look",
+        "Live kitchen display and order tracking",
+        "Kanban orders, QR codes and staff roles for admins",
+        "Tracks the 14 EU allergens"
       ],
       "demo": "N/A",
-      "github": "https://github.com/avinrique/AutoCIS-Guard",
+      "github": "https://github.com/avinrique/dineview",
       "kind": [
-        "security"
+        "web"
       ],
       "image": "",
-      "summary": "Runs CIS benchmark checks on Linux and Windows and turns the results into readable reports in an Electron GUI."
+      "summary": "QR ordering for restaurants. Guests see dishes in AR on their own table, and the kitchen sees orders the moment they are placed.",
+      "how": "Scanning a table's code issues a session token, so there is no app and no sign-up. Orders reach the kitchen, and status comes back to the table, over typed Socket.IO events. Menus are cached in Redis for five minutes. Every restaurant is its own tenant, and each admin route checks the tenant and the role.",
+      "flow": [
+        "Scan",
+        "Browse",
+        "Preview in AR",
+        "Order",
+        "Kitchen",
+        "Served",
+        "Paid"
+      ],
+      "uses": [
+        "React",
+        "TailwindCSS",
+        "Node.js"
+      ]
     },
     "bot": {
       "name": "Modular AI Automated Companion Bot",
@@ -150,7 +135,87 @@
         "ai"
       ],
       "image": "assets/images/bot.png",
-      "summary": "A pocket-sized assistant on an ESP32 with an OLED face, servos and an LLM behind it. It listens, talks back and emotes."
+      "summary": "A desk robot on an ESP32 with an OLED face, servos and an LLM behind it. It listens, talks back and emotes.",
+      "role": "Built the hardware and the software, ongoing",
+      "how": "Speech recognition feeds an LLM, and the answer drives the voice, the face and the servos together. It was later scaled up to a human-sized info desk that answers questions about the college.",
+      "flow": [
+        "Hear",
+        "Transcribe",
+        "Think",
+        "Speak",
+        "Emote"
+      ],
+      "uses": [
+        "Robotics"
+      ]
+    },
+    "whatsappai": {
+      "name": "WhatsApp AI Assistant",
+      "description": "Intelligent WhatsApp assistant that learns communication patterns with auto-reply",
+      "tech": "Node.js, OpenAI, LanceDB, Ollama, whatsapp-web.js, Express, Socket.IO",
+      "features": [
+        "A style profile for each contact",
+        "Text yourself to send or schedule messages",
+        "Flags distress keywords and alerts you",
+        "Web dashboard and CLI"
+      ],
+      "demo": "N/A",
+      "github": "https://github.com/avinrique/whatsappai",
+      "kind": [
+        "ai"
+      ],
+      "image": "",
+      "summary": "A WhatsApp agent that studies how you text each person, then replies the way you would.",
+      "how": "Every reply goes through five steps. A verifier rejects drafts that are too long, in the wrong language, repetitive, or that sound like AI. If two rewrites still fail, it sends nothing. It runs on OpenAI or on a local Ollama model.",
+      "flow": [
+        "Think",
+        "Decide",
+        "Write",
+        "Verify",
+        "Rewrite"
+      ]
+    },
+    "campusoption": {
+      "name": "CampusOption",
+      "description": "A comprehensive platform helping students discover colleges, universities, courses, and admissions across India",
+      "tech": "JavaScript, PHP, SEO, Analytics",
+      "features": [
+        "College and course discovery",
+        "Real-time exam updates",
+        "Institutional data aggregation",
+        "SEO-optimized content"
+      ],
+      "demo": "https://www.campusoption.com",
+      "github": "",
+      "kind": [
+        "web"
+      ],
+      "image": "assets/images/campusoption.webp",
+      "summary": "College, course and admissions discovery for students across India. The live site lists more than 2,800 engineering and 2,400 MBA colleges."
+    },
+    "autocisguard": {
+      "name": "AutoCIS-Guard",
+      "description": "Automated CIS benchmark auditing tool for Linux and Windows with GUI reports",
+      "tech": "Electron, PowerShell, Bash, Python",
+      "features": [
+        "CIS benchmark compliance checking",
+        "Cross-platform (Linux & Windows)",
+        "GUI-based report generation",
+        "Automated security auditing"
+      ],
+      "demo": "N/A",
+      "github": "https://github.com/avinrique/AutoCIS-Guard",
+      "kind": [
+        "security"
+      ],
+      "image": "",
+      "summary": "Audits a machine against the CIS security benchmarks and turns the result into a report people can read.",
+      "role": "Led development, on hold",
+      "how": "Built for Smart India Hackathon problem statement 1679. PowerShell runs the checks on Windows 11, Bash and Python run them on Ubuntu 22.04, and an Electron app handles reporting and customisation.",
+      "uses": [
+        "CIS Benchmarks",
+        "Linux"
+      ]
     },
     "aigleair": {
       "name": "Aigle Air",
@@ -168,7 +233,11 @@
         "hardware"
       ],
       "image": "assets/images/aigleair.jpeg",
-      "summary": "CO₂, O₂ and PM2.5 sensing on DFRobot hardware, shown on a public display between ad slots to make air quality visible."
+      "summary": "CO₂, O₂ and PM2.5 sensing on DFRobot hardware, shown on a public display between ad slots to make air quality visible.",
+      "role": "Leading development, ongoing",
+      "uses": [
+        "IoT"
+      ]
     },
     "linuxos": {
       "name": "AI-Driven Linux OS",
@@ -205,25 +274,8 @@
         "hardware"
       ],
       "image": "assets/images/sat.jpg",
-      "summary": "A model satellite that sends environmental sensor data over NRF24L01 to a ground station with its own mission-control UI."
-    },
-    "campusoption": {
-      "name": "CampusOption",
-      "description": "A comprehensive platform helping students discover colleges, universities, courses, and admissions across India",
-      "tech": "JavaScript, PHP, SEO, Analytics",
-      "features": [
-        "College and course discovery",
-        "Real-time exam updates",
-        "Institutional data aggregation",
-        "SEO-optimized content"
-      ],
-      "demo": "https://www.campusoption.com",
-      "github": "",
-      "kind": [
-        "web"
-      ],
-      "image": "",
-      "summary": "College, course and admissions discovery for students across India, with exam updates and institutional data."
+      "summary": "A model satellite that sends environmental sensor data over NRF24L01 to a ground station with its own mission-control UI.",
+      "how": "Includes its own data protocol between the satellite and the ground station."
     }
   },
   "socialLinks": {
@@ -238,6 +290,51 @@
   "githubFeed": {
     "enabled": true,
     "count": 6,
-    "exclude": []
-  }
+    "exclude": [
+      "portfolio"
+    ]
+  },
+  "experience": [
+    {
+      "when": "Current",
+      "title": "Founder and CEO",
+      "org": "Earthling Aid Tech",
+      "url": "https://earthlingaidtech.com",
+      "points": [
+        "Prepzer0, an AI-proctored exam platform, live at Sai Vidya Institute of Technology and East Horizon School",
+        "PrintnFlow, a self-service printing kiosk at BMSIT&M, with more than 10,000 pages printed",
+        "Twiddle Labs, college modules rebuilt as interactive courses",
+        "Hands-on workshops, with more than 1,700 students trained"
+      ]
+    },
+    {
+      "when": "Current",
+      "title": "Working with Curota.ai",
+      "org": "AI data annotation",
+      "url": "https://curota.ai",
+      "points": [
+        "Training data for precision-critical AI, from drone vision to medical imaging"
+      ]
+    },
+    {
+      "when": "Current",
+      "title": "Project lead and developer",
+      "org": "Aigle Air, companion bot",
+      "points": [
+        "Leading a public air-quality sensor with a built-in ad display",
+        "Took a talking desk robot from breadboard to a human-sized college info desk"
+      ]
+    },
+    {
+      "when": "Freelance",
+      "title": "Web developer",
+      "org": "Client work",
+      "points": [
+        "CustomisedPhoneCase: an online store with QR payments and an admin dashboard",
+        "Halde20: a restaurant website for a client in Switzerland",
+        "Chillaxmandu: an online liquor delivery platform",
+        "Small utility libraries published on npm"
+      ]
+    }
+  ]
 }

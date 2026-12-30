@@ -1,22 +1,20 @@
 /* ==========================================================================
    doom.js: the `destroy` easter egg.
 
-   Takes over the screen with the hero globe, tracks an incoming asteroid,
-   shatters the planet into burning shards, switches the "CRT" off, then
-   reboots and puts everything back. Esc aborts at any point.
+   Runs the show: fetches the film renderer (js/doom-film.js) and its satellite
+   imagery on demand, plays the film full-screen with a tracking HUD and optional
+   synthesised sound, switches the "CRT" off, then reboots and puts everything
+   back. Esc aborts at any point, M toggles sound (off until asked for).
 
-   Uses window.earth3D (Earth3D in app.js) and Three.js r128.
+   Without WebGL2, or with reduced motion, it falls back to a text version.
    ========================================================================== */
 (function () {
     'use strict';
 
-    var run = null; // the sequence in progress, if any
+    var run = null;      // the sequence in progress, if any
+    var loading = null;  // promise for js/doom-film.js
 
-    /* ---------- small helpers ---------- */
-
-    function rand(a, b) { return a + Math.random() * (b - a); }
     function clamp(x, a, b) { return Math.max(a, Math.min(b, x)); }
-    function easeInCubic(t) { return t * t * t; }
 
     function div(id, html) {
         var d = document.createElement('div');
@@ -28,449 +26,229 @@
     }
 
     function at(sec, fn) {
-        run.timers.push(setTimeout(function () { if (run && !run.done) fn(); }, sec * 1000));
+        var r = run;
+        r.timers.push(setTimeout(function () { if (run === r && !r.done) fn(); }, sec * 1000));
     }
 
-    // per-frame effect; fn(dt, t) returns false when finished
-    function every(fn) { run.effects.push({ fn: fn, t: 0 }); }
-
-    function addToScene(obj) { run.E.scene.add(obj); run.objects.push(obj); return obj; }
-
-    var texCache = {};
-    function glow(key, stops) {
-        if (texCache[key]) return texCache[key];
-        var c = document.createElement('canvas');
-        c.width = c.height = 128;
-        var g = c.getContext('2d');
-        var grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
-        stops.forEach(function (s) { grd.addColorStop(s[0], s[1]); });
-        g.fillStyle = grd;
-        g.fillRect(0, 0, 128, 128);
-        return (texCache[key] = new THREE.CanvasTexture(c));
-    }
-    function dotTex() { return glow('dot', [[0, 'rgba(255,255,255,1)'], [0.4, 'rgba(255,255,255,0.6)'], [1, 'rgba(255,255,255,0)']]); }
-    function fireTex() { return glow('fire', [[0, 'rgba(255,250,235,1)'], [0.18, 'rgba(255,196,110,0.95)'], [0.45, 'rgba(242,110,30,0.45)'], [1, 'rgba(120,30,0,0)']]); }
-
-    function sprite(tex, scale, opacity) {
-        var s = new THREE.Sprite(new THREE.SpriteMaterial({
-            map: tex, transparent: true, opacity: opacity == null ? 1 : opacity,
-            blending: THREE.AdditiveBlending, depthWrite: false
-        }));
-        s.scale.set(scale, scale, 1);
-        return s;
-    }
-
-    /* A pool of glowing particles that fade out (fading = colour to black,
-       which is invisible under additive blending). */
-    function particles(count, size) {
-        var geo = new THREE.BufferGeometry();
-        var pos = new Float32Array(count * 3);
-        var col = new Float32Array(count * 3);
-        for (var i = 0; i < count; i++) pos[i * 3 + 1] = 1e5; // parked out of view
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        var pts = new THREE.Points(geo, new THREE.PointsMaterial({
-            size: size, map: dotTex(), vertexColors: true, transparent: true,
-            blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
-        }));
-        pts.frustumCulled = false;
-        var live = [];
-        for (var k = 0; k < count; k++) live.push({ life: 0, max: 1, p: new THREE.Vector3(), v: new THREE.Vector3(), hot: 1 });
-        var next = 0;
-        return {
-            points: pts,
-            emit: function (p, v, life, hot) {
-                var q = live[next];
-                next = (next + 1) % count;
-                q.p.copy(p); q.v.copy(v); q.life = q.max = life; q.hot = hot == null ? 1 : hot;
-            },
-            update: function (dt, drag) {
-                var any = false;
-                for (var i = 0; i < count; i++) {
-                    var q = live[i];
-                    if (q.life <= 0) { pos[i * 3 + 1] = 1e5; continue; }
-                    any = true;
-                    q.life -= dt;
-                    q.v.multiplyScalar(drag);
-                    q.p.addScaledVector(q.v, dt);
-                    var k = clamp(q.life / q.max, 0, 1);
-                    pos[i * 3] = q.p.x; pos[i * 3 + 1] = q.p.y; pos[i * 3 + 2] = q.p.z;
-                    // white-hot -> amber -> deep red -> gone
-                    col[i * 3] = k * q.hot;
-                    col[i * 3 + 1] = Math.pow(k, 1.6) * 0.62 * q.hot;
-                    col[i * 3 + 2] = Math.pow(k, 3) * 0.3 * q.hot;
-                }
-                geo.attributes.position.needsUpdate = true;
-                geo.attributes.color.needsUpdate = true;
-                return any;
-            }
-        };
-    }
-
-    /* ---------- scene pieces ---------- */
-
-    function makeAsteroid() {
-        var geo = new THREE.IcosahedronGeometry(13, 2);
-        var p = geo.attributes.position;
-        var v = new THREE.Vector3();
-        for (var i = 0; i < p.count; i++) {
-            v.fromBufferAttribute(p, i);
-            var d = v.clone().normalize();
-            // smooth lumpy shape: same direction -> same offset, so faces stay closed
-            var f = 1 + 0.22 * Math.sin(3.1 * d.x + 1.3) * Math.sin(2.7 * d.y + 0.4) * Math.sin(3.7 * d.z + 2.1) +
-                0.1 * Math.sin(8.3 * d.x) * Math.sin(7.1 * d.y + 1.7) + 0.06 * Math.sin(13 * d.z + 0.5);
-            v.multiplyScalar(f);
-            p.setXYZ(i, v.x, v.y, v.z);
-        }
-        geo.computeVertexNormals();
-        var rock = new THREE.Mesh(geo, new THREE.MeshPhongMaterial({
-            color: 0x4a4038, emissive: 0x2a0c00, shininess: 4, flatShading: true
-        }));
-        var group = new THREE.Group();
-        group.add(rock);
-        var halo = sprite(fireTex(), 70, 0.9);
-        group.add(halo);
-        group.userData = { rock: rock, halo: halo };
-        return group;
-    }
-
-    /* The planet comes apart into its own dot-matrix: every land dot (and a
-       sprinkling of ocean) becomes a particle. A wave runs out from the impact
-       point: dots glow as it reaches them, then lift off. */
-    function makeDust(E, impactDir, R) {
-        var L = window.__earthLand;
-        var q = E.earth.quaternion;
-        var N = 16000, golden = Math.PI * (3 - Math.sqrt(5));
-        var base = [], vel = [], delay = [], tint = [];
-        var d = new THREE.Vector3();
-        for (var i = 0; i < N; i++) {
-            var y = 1 - (i / (N - 1)) * 2, r = Math.sqrt(1 - y * y), th = golden * i;
-            d.set(Math.cos(th) * r, y, Math.sin(th) * r); // earth-local direction
-            var land;
-            if (L) {
-                var phi = Math.atan2(d.z, -d.x); if (phi < 0) phi += Math.PI * 2;
-                var px = Math.min(L.W - 1, Math.floor(phi / (Math.PI * 2) * L.W));
-                var py = Math.min(L.H - 1, Math.floor(Math.acos(clamp(d.y, -1, 1)) / Math.PI * L.H));
-                land = L.data[(py * L.W + px) * 4 + 3] > 0;
-            } else land = Math.random() < 0.3;
-            if (!land && Math.random() > 0.16) continue;
-            var w = d.clone().applyQuaternion(q);              // world direction
-            var dot = w.dot(impactDir);
-            base.push(w.clone().multiplyScalar(R * 1.01));
-            delay.push((1 - dot) * 0.5 + Math.random() * 0.1);
-            vel.push(w.clone().multiplyScalar(rand(22, 70) + Math.pow(Math.max(0, dot), 2) * rand(70, 160))
-                .add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(12)));
-            tint.push(land ? [1, 0.64, 0.23] : [0.32, 0.19, 0.08]);
-        }
-        var n = base.length;
-        var pos = new Float32Array(n * 3), col = new Float32Array(n * 3);
-        var cur = base.map(function (b) { return b.clone(); });
-        var geo = new THREE.BufferGeometry();
-        geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
-        geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
-        var pts = new THREE.Points(geo, new THREE.PointsMaterial({
-            size: 5.4, map: dotTex(), vertexColors: true, transparent: true,
-            blending: THREE.AdditiveBlending, depthWrite: false, sizeAttenuation: true
-        }));
-        pts.frustumCulled = false;
-
-        return {
-            points: pts,
-            update: function (dt, t) {
-                for (var i = 0; i < n; i++) {
-                    var tt = t - delay[i], k, heat;
-                    if (tt < 0) {
-                        cur[i].copy(base[i]);
-                        heat = Math.max(0, 1 + tt / 0.25);        // glows as the wave arrives
-                        k = 1;
-                    } else {
-                        vel[i].multiplyScalar(Math.pow(0.55, dt));
-                        cur[i].addScaledVector(vel[i], dt);
-                        heat = Math.max(0, 1 - tt / 0.6);
-                        k = clamp(1 - (tt - 1.4) / 1.8, 0, 1);
-                    }
-                    var c = tint[i];
-                    col[i * 3] = k * (c[0] + (1 - c[0]) * heat);
-                    col[i * 3 + 1] = k * (c[1] + (0.9 - c[1]) * heat);
-                    col[i * 3 + 2] = k * (c[2] + (0.65 - c[2]) * heat);
-                    pos[i * 3] = cur[i].x; pos[i * 3 + 1] = cur[i].y; pos[i * 3 + 2] = cur[i].z;
-                }
-                geo.attributes.position.needsUpdate = true;
-                geo.attributes.color.needsUpdate = true;
-                return t < 4.2;
-            }
-        };
-    }
-
-    // Solid, lumpy chunks of crust (real 3D rocks, glowing hot at first)
-    function makeRocks(impactDir, R) {
-        var mat = new THREE.MeshPhongMaterial({
-            color: 0x6b5a48, emissive: 0xff5a14, emissiveIntensity: 0.7, flatShading: true, shininess: 4, transparent: true
-        });
-        var group = new THREE.Group();
-        var rocks = [];
-        for (var i = 0; i < 42; i++) {
-            var geo = new THREE.IcosahedronGeometry(1, 1);
-            var p = geo.attributes.position, v = new THREE.Vector3();
-            var a = [rand(2, 4), rand(2, 4), rand(2, 4)], ph = [rand(0, 6), rand(0, 6), rand(0, 6)], flat = rand(0.55, 0.95);
-            for (var j = 0; j < p.count; j++) {
-                v.fromBufferAttribute(p, j);
-                var f = 1 + 0.32 * Math.sin(a[0] * v.x + ph[0]) * Math.sin(a[1] * v.y + ph[1]) * Math.sin(a[2] * v.z + ph[2]);
-                p.setXYZ(j, v.x * f, v.y * f * flat, v.z * f);
-            }
-            geo.computeVertexNormals();
-            var m = new THREE.Mesh(geo, mat);
-            var dir = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).normalize();
-            var dot = dir.dot(impactDir);
-            m.scale.setScalar(rand(3, 11));
-            m.position.copy(dir).multiplyScalar(R * rand(0.7, 0.95));
-            m.visible = false;
-            group.add(m);
-            rocks.push({
-                m: m, delay: (1 - dot) * 0.45 + rand(0.05, 0.2),
-                vel: dir.multiplyScalar(rand(26, 80) + Math.pow(Math.max(0, dot), 2) * rand(50, 120)),
-                spin: new THREE.Vector3(rand(-2, 2), rand(-2, 2), rand(-2, 2))
+    function loadFilm() {
+        if (window.DoomFilm) return Promise.resolve();
+        if (!loading) {
+            loading = new Promise(function (ok, no) {
+                var s = document.createElement('script');
+                s.src = 'js/doom-film.js';
+                s.onload = ok;
+                s.onerror = function () { loading = null; s.remove(); no(new Error('doom-film.js did not load')); };
+                document.head.appendChild(s);
             });
         }
+        return loading;
+    }
+
+    /* ---------- sound: all synthesised, nothing to download ---------- */
+
+    function makeSound() {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return null;
+        var ctx = new AC(), out = ctx.createGain(), comp = ctx.createDynamicsCompressor();
+        out.gain.value = 0;
+        comp.threshold.value = -16; comp.ratio.value = 6; comp.release.value = 0.35;
+        out.connect(comp); comp.connect(ctx.destination);
+
+        var len = ctx.sampleRate * 4, buf = ctx.createBuffer(2, len, ctx.sampleRate);
+        for (var c = 0; c < 2; c++) {
+            var d = buf.getChannelData(c), b = 0;
+            for (var i = 0; i < len; i++) { b = (b + 0.02 * (Math.random() * 2 - 1)) / 1.02; d[i] = b * 3.2; } // brown noise
+        }
+        function noise(freq) {
+            var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), g = ctx.createGain();
+            s.buffer = buf; s.loop = true; f.type = 'lowpass'; f.frequency.value = freq; g.gain.value = 0;
+            s.connect(f); f.connect(g); g.connect(out); s.start(0, Math.random() * 3);
+            return { f: f, g: g };
+        }
+        var wind = noise(300), rumble = noise(90);
+        var drone = ctx.createGain(), low = ctx.createBiquadFilter();
+        drone.gain.value = 0; low.type = 'lowpass'; low.frequency.value = 180; low.connect(drone); drone.connect(out);
+        [36.7, 36.95, 55.1, 73.6].forEach(function (hz, i) {
+            var o = ctx.createOscillator(), g = ctx.createGain();
+            o.type = i < 2 ? 'sawtooth' : 'sine'; o.frequency.value = hz; g.gain.value = i < 2 ? 0.16 : 0.10;
+            o.connect(g); g.connect(low); o.start();
+        });
+
+        function boom(size) {
+            var t = ctx.currentTime, o = ctx.createOscillator(), g = ctx.createGain();
+            o.frequency.setValueAtTime(95, t); o.frequency.exponentialRampToValueAtTime(26, t + 1.6);
+            g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.95 * size, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 4.5 * size);
+            o.connect(g); g.connect(out); o.start(t); o.stop(t + 5);
+            var s = ctx.createBufferSource(), f = ctx.createBiquadFilter(), n = ctx.createGain();
+            s.buffer = buf; f.type = 'lowpass'; f.frequency.setValueAtTime(5200, t); f.frequency.exponentialRampToValueAtTime(70, t + 3.2);
+            n.gain.setValueAtTime(1.3 * size, t); n.gain.exponentialRampToValueAtTime(0.0001, t + 3.9);
+            s.connect(f); f.connect(n); n.connect(out); s.start(t, Math.random() * 0.05); s.stop(t + 4);
+        }
+
+        var prev = 0;
+        function ease(p, v, k) { p.setTargetAtTime(v, ctx.currentTime, k || 0.08); }
         return {
-            group: group,
-            update: function (dt, t) {
-                mat.emissiveIntensity = Math.max(0.05, 0.7 * Math.exp(-t * 1.1));
-                mat.opacity = clamp(1 - (t - 2.8) / 1.4, 0, 1);
-                rocks.forEach(function (r) {
-                    if (t < r.delay) return;
-                    r.m.visible = true;
-                    r.vel.multiplyScalar(Math.pow(0.7, dt));
-                    r.m.position.addScaledVector(r.vel, dt);
-                    r.m.rotation.x += r.spin.x * dt; r.m.rotation.y += r.spin.y * dt; r.m.rotation.z += r.spin.z * dt;
-                });
-                return t < 4.2;
-            }
+            on: false,
+            toggle: function () { this.on = !this.on; if (ctx.state === 'suspended') ctx.resume(); ease(out.gain, this.on ? 0.8 : 0, 0.05); return this.on; },
+            // follow the film clock; fire one-shots as their moments go by
+            follow: function (t, F) {
+                var tau = t - F.IMPACT, brk = tau - F.BREAK;
+                var near = tau < 0 ? clamp(1 + tau / F.IMPACT, 0, 1) : 0, hush = tau > -0.16 && tau < 0;
+                ease(drone.gain, hush ? 0 : tau < 0 ? 0.10 + 0.5 * near * near : 0.35, hush ? 0.02 : 0.2);
+                ease(low.frequency, 120 + 900 * near * near * near);
+                ease(wind.g.gain, hush ? 0 : tau < 0 ? 0.9 * Math.pow(near, 5) : 0.16 * Math.exp(-tau * 0.3), hush ? 0.02 : 0.1);
+                ease(wind.f.frequency, 200 + 2600 * Math.pow(near, 4));
+                ease(rumble.g.gain, tau < 0 ? 0 : 0.55 * Math.exp(-tau * 0.25) + (brk > 0 ? 0.7 : 0), 0.15);
+                if (prev < F.IMPACT && t >= F.IMPACT) boom(1);
+                if (prev < F.IMPACT + F.BREAK && t >= F.IMPACT + F.BREAK) boom(0.6);
+                if (prev < F.IMPACT + F.FLASH && t >= F.IMPACT + F.FLASH) boom(0.9);
+                prev = t;
+            },
+            stop: function () { ease(out.gain, 0, 0.12); setTimeout(function () { ctx.close(); }, 700); }
         };
     }
 
     /* ---------- the sequence ---------- */
 
+    // a phone has no M or Esc key, so its buttons just say what they do
+    var touch = window.matchMedia('(hover: none)').matches;
+    function keyed(k, text) { return touch ? text : k + ': ' + text; }
+
     function start() {
         var E = window.earth3D;
-        var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-
-        run = { E: E, nodes: [], timers: [], effects: [], objects: [], done: false, hidden: [] };
+        run = { E: E, nodes: [], timers: [], done: false };
+        var me = run;
         document.documentElement.classList.add('doom-lock');
 
         var veil = div('doom-veil');
+        var canvas = document.createElement('canvas');
+        canvas.id = 'doom-canvas';
+        canvas.setAttribute('aria-hidden', 'true');
+        document.body.appendChild(canvas);
+        run.nodes.push(canvas);
         var hud = div('doom-hud',
-            '<div class="doom-log"></div>' +
+            '<div class="doom-log" role="status"></div>' +
             '<div class="doom-reticle"><span></span></div>' +
-            '<div class="doom-abort">esc to abort</div>');
-        var flash = div('doom-flash');
+            '<div class="doom-abort"><button type="button" class="doom-mute">' + keyed('m', 'sound on') + '</button><button type="button" class="doom-esc">' + keyed('esc', 'abort') + '</button></div>');
         var crt = div('doom-crt', '<i class="crt-top"></i><i class="crt-bottom"></i><i class="crt-line"></i>');
         var boot = div('doom-boot', '<pre></pre>');
-        var log = hud.querySelector('.doom-log');
-        var reticle = hud.querySelector('.doom-reticle');
-        var reticleLabel = reticle.querySelector('span');
+        var log = hud.querySelector('.doom-log'), mute = hud.querySelector('.doom-mute');
+        var reticle = hud.querySelector('.doom-reticle'), label = reticle.querySelector('span');
 
         function say(text, cls) {
             var line = document.createElement('div');
             if (cls) line.className = cls;
             line.textContent = text;
             log.appendChild(line);
+            while (log.children.length > 3) log.removeChild(log.firstChild);
+            return line;
         }
 
-        document.addEventListener('keydown', onKey, true);
+        function toggleSound() {
+            if (!me.film || me.stopped) return;
+            me.sound = me.sound || makeSound();
+            if (me.sound) mute.textContent = keyed('m', me.sound.toggle() ? 'sound off' : 'sound on');
+        }
+        run.keys = function (e) {
+            if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); finish(false); return; }
+            if (e.key === 'm' || e.key === 'M') { e.preventDefault(); e.stopPropagation(); toggleSound(); }
+        };
+        mute.addEventListener('click', toggleSound);
+        hud.querySelector('.doom-esc').addEventListener('click', function () { finish(false); });
+        document.addEventListener('keydown', run.keys, true);
         requestAnimationFrame(function () { veil.classList.add('on'); hud.classList.add('on'); });
 
-        var have3D = E && E.scene && E.earth && typeof THREE !== 'undefined' && !reduce;
-        if (!have3D) {
-            // No WebGL scene (or reduced motion): keep it to the text version
-            at(0.4, function () { say('PLANETARY DEFENCE NETWORK', 'doom-head'); });
-            at(1.0, function () { say('object 2026-AV inbound. impact certain.'); });
-            at(2.2, function () { say('IMPACT', 'doom-red'); flash.classList.add('on'); });
+        function textVersion() {
+            canvas.remove(); mute.remove(); log.innerHTML = '';
+            say('PLANETARY DEFENCE NETWORK', 'doom-head');
+            at(0.7, function () { say('object 2026-AV inbound. impact certain.'); });
+            at(2.0, function () { say('impact.', 'doom-red'); });
             at(3.0, function () { crt.classList.add('off'); });
             at(4.0, function () { reboot(boot); });
-            return;
         }
 
-        // Stage: pull the hero globe full-screen
-        var stage = document.getElementById('earth-container');
-        run.stage = stage;
-        run.cam = E.camera.position.clone();
-        stage.classList.add('doom-stage');
-        window.dispatchEvent(new Event('resize'));
-        E.paused = false;
+        if (typeof THREE === 'undefined' || window.matchMedia('(prefers-reduced-motion: reduce)').matches) { mute.remove(); at(0.4, textVersion); return; }
+        if (E) E.paused = true; // hand the GPU over
 
-        // Loop
-        var last = performance.now();
-        (function loop(now) {
-            if (!run || run.done) return;
-            var dt = Math.min(0.05, (now - last) / 1000);
-            last = now;
-            E.paused = false;
-            run.effects = run.effects.filter(function (fx) { fx.t += dt; return fx.fn(dt, fx.t) !== false; });
-            run.raf = requestAnimationFrame(loop);
-        })(last);
+        at(0.4, function () { say('PLANETARY DEFENCE NETWORK', 'doom-head'); });
+        var small = Math.min(window.innerWidth, window.innerHeight) < 600 || (navigator.deviceMemory && navigator.deviceMemory <= 4);
+        var bar = null;
+        at(0.7, function () { bar = say('acquiring satellite imagery'); });
 
-        // HUD chatter
-        at(0.5, function () { say('PLANETARY DEFENCE NETWORK', 'doom-head'); });
-        at(0.9, function () { say('object 2026-AV · class: rude · 31.4 km/s'); });
-        at(1.3, function () { say('intercept options: none'); });
-        at(1.7, function () { say('probability of impact: 100%', 'doom-red'); });
-
-        // Asteroid run
-        var travel = 3.4;
-        var impactDir = new THREE.Vector3(-0.42, 0.36, 0.83).normalize();
-        var R = (E.earth.geometry.parameters && E.earth.geometry.parameters.radius) || 110;
-        var target = impactDir.clone().multiplyScalar(R + 6);
-        var from = new THREE.Vector3(-640, 360, -40);
-        var rock, trail;
-
-        at(1.4, function () {
-            rock = addToScene(makeAsteroid());
-            rock.position.copy(from);
-            trail = particles(700, 10);
-            addToScene(trail.points);
-            reticle.classList.add('on');
-            var prev = from.clone();
-            var screen = new THREE.Vector3();
-
-            every(function (dt, t) {
-                var k = clamp(t / travel, 0, 1);
-                prev.copy(rock.position);
-                rock.position.lerpVectors(from, target, easeInCubic(k) * 0.55 + k * 0.45);
-                rock.rotation.x += dt * 2.2;
-                rock.rotation.y += dt * 1.4;
-                rock.userData.halo.material.opacity = 0.5 + 0.5 * k;
-                rock.userData.halo.scale.setScalar(70 + 70 * k);
-
-                var vel = rock.position.clone().sub(prev).divideScalar(Math.max(dt, 1e-3));
-                var back = vel.clone().normalize().multiplyScalar(-1);
-                for (var i = 0; i < 9; i++) {
-                    var jitter = new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(9);
-                    trail.emit(rock.position.clone().add(jitter), back.clone().multiplyScalar(rand(20, 70)).add(jitter), rand(0.5, 1.1), 1);
-                }
-                trail.update(dt, 0.97);
-
-                // reticle follows the rock on screen
-                screen.copy(rock.position).project(E.camera);
-                reticle.style.transform = 'translate(' + ((screen.x + 1) / 2 * window.innerWidth) + 'px,' + ((1 - screen.y) / 2 * window.innerHeight) + 'px)';
-                var remain = Math.max(0, travel - t);
-                reticleLabel.textContent = '2026-AV  ' + Math.round(remain * 101250).toLocaleString() + ' km  T-' + remain.toFixed(1) + 's';
-                reticle.classList.toggle('lock', remain < 1.2);
-
-                if (k >= 1) { impact(); return false; }
+        loadFilm().then(function () {
+            return window.DoomFilm.create(canvas, {
+                small: small,
+                cancelled: function () { return me.done; },
+                onProgress: function (k) { if (bar) bar.textContent = 'acquiring satellite imagery  ' + Math.round(k * 100) + '%'; }
             });
+        }).then(function (film) {
+            if (!film) return;
+            if (me.done) { film.dispose(); return; }
+            me.film = film;
+            play(film);
+        }).catch(function (err) {
+            if (me.done) return;
+            console.warn('destroy: falling back to text,', err.message);
+            textVersion();
         });
 
-        function impact() {
-            run.E.scene.remove(rock);
-            reticle.classList.remove('on');
+        function play(film) {
+            // Pick a resolution this GPU can hold: time the heaviest stretch, then scale to fit.
+            var vw = window.innerWidth, vh = window.innerHeight;
+            var best = Math.min(window.devicePixelRatio || 1, 1920 / vw, small ? 1 : 2), scale = Math.min(best, 1);
+            film.size(vw, vh, scale);
+            var ms = film.cost();
+            scale = clamp(scale * Math.sqrt(14 / Math.max(ms, 1)), Math.min(0.42, best), best);
+            film.size(vw, vh, scale);
+            me.resize = function () { vw = window.innerWidth; vh = window.innerHeight; film.size(vw, vh, scale); };
+            window.addEventListener('resize', me.resize);
+
             log.innerHTML = '';
-            say('IMPACT', 'doom-red doom-big');
-            flash.classList.add('on');
-            setTimeout(function () { flash.classList.remove('on'); }, 90);
+            canvas.classList.add('on');
 
-            // keep the trail fading out
-            every(function (dt) { return trail.update(dt, 0.95); });
+            var cues = [
+                [0.6, function () { say('object 2026-AV · class: rude · 700 km across'); }],
+                [2.4, function () { say('intercept options: none'); }],
+                [3.6, function () { say('probability of impact: 100%', 'doom-red'); }],
+                [film.IMPACT, function () { log.innerHTML = ''; hud.classList.add('hit'); }],
+                [film.IMPACT + 1.5, function () { hud.classList.remove('hit'); say('contact, Arabian Sea', 'doom-red'); }],
+                [film.IMPACT + 3.0, function () { say('atmosphere: on fire'); }],
+                [film.IMPACT + film.BREAK, function () { say('crust integrity: 41%', 'doom-red'); }],
+                [film.IMPACT + film.BREAK + 2.2, function () { say('crust integrity: 3%', 'doom-red'); }],
+                [film.IMPACT + film.FLASH + 0.28, function () { crt.classList.add('off'); }],
+                [film.DURATION + 0.6, function () { me.stopped = true; canvas.style.visibility = 'hidden'; if (me.sound) { me.sound.stop(); me.sound = null; } reboot(boot); }]
+            ];
 
-            // camera shake
-            var amp = 14;
-            every(function (dt, t) {
-                amp *= Math.pow(0.08, dt);
-                E.camera.position.set(run.cam.x + rand(-1, 1) * amp, run.cam.y + rand(-1, 1) * amp, run.cam.z);
-                if (t > 2.6) { E.camera.position.copy(run.cam); return false; }
-            });
+            var t = 0, last = performance.now(), slow = 0, cuts = 0;
+            (function frame(now) {
+                if (me.done || me.stopped) return;
+                me.raf = requestAnimationFrame(frame);
+                var dt = Math.max(0, (now - last) / 1000);
+                last = now;
+                t += Math.min(dt, 0.1); // a hidden tab pauses the end of the world
+                while (cues.length && t >= cues[0][0]) cues.shift()[1]();
+                if (me.stopped) return;
+                film.render(Math.min(t, film.DURATION));
+                if (me.sound) me.sound.follow(t, film);
 
-            // fireball at the impact point
-            var fire = addToScene(sprite(fireTex(), 40, 1));
-            fire.position.copy(target);
-            every(function (dt, t) {
-                fire.scale.setScalar(40 + t * 420);
-                fire.material.opacity = Math.max(0, 1 - t / 1.3);
-                return t < 1.3;
-            });
+                // still too slow? give up some resolution, at most three times
+                slow = slow * 0.92 + dt * 1000 * 0.08;
+                if (t > 1.2 && slow > 34 && cuts < 3) { cuts++; slow = 18; scale = Math.max(0.36, scale * 0.78); film.size(vw, vh, scale); }
 
-            // two shockwaves: one along the surface, one facing the camera
-            [[0, 'surface'], [0.12, 'screen']].forEach(function (cfg) {
-                setTimeout(function () {
-                    if (!run || run.done) return;
-                    var ring = addToScene(new THREE.Mesh(
-                        new THREE.RingGeometry(0.965, 1, 128),
-                        new THREE.MeshBasicMaterial({ color: 0xffc27a, transparent: true, opacity: 0.9, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, depthWrite: false })
-                    ));
-                    ring.position.copy(target);
-                    if (cfg[1] === 'surface') ring.lookAt(target.clone().multiplyScalar(2));
-                    else ring.lookAt(E.camera.position);
-                    every(function (dt, t) {
-                        var s = 10 + Math.pow(t, 0.6) * (cfg[1] === 'surface' ? 330 : 520);
-                        ring.scale.set(s, s, s);
-                        ring.material.opacity = Math.max(0, 0.9 * (1 - t / 1.6));
-                        return t < 1.6;
-                    });
-                }, cfg[0] * 1000);
-            });
-
-            // debris thrown off the surface
-            var debris = particles(900, 6);
-            addToScene(debris.points);
-            for (var i = 0; i < 900; i++) {
-                var v = impactDir.clone().multiplyScalar(rand(30, 260))
-                    .add(new THREE.Vector3(rand(-1, 1), rand(-1, 1), rand(-1, 1)).multiplyScalar(rand(20, 140)));
-                debris.emit(target, v, rand(1.2, 3.2), rand(0.7, 1.2));
-            }
-            every(function (dt) { return debris.update(dt, 0.985); });
-
-            // the planet comes apart: crust heats, dots lift off in a wave, core collapses and flashes
-            setTimeout(function () {
-                if (!run || run.done) return;
-                say('core breach', 'doom-red');
-                var R = (E.earth.geometry.parameters && E.earth.geometry.parameters.radius) || 110;
-                E.earth.visible = false;
-                (E.satellites || []).forEach(function (s) { if (s.group) { s.group.visible = false; run.hidden.push(s.group); } });
-
-                // the planet's dark body, which shrinks and glows as it collapses
-                var body = addToScene(new THREE.Mesh(
-                    new THREE.SphereGeometry(R * 0.985, 64, 48),
-                    new THREE.MeshPhongMaterial({ color: 0x15110c, emissive: 0xd9480f, emissiveIntensity: 0.12, shininess: 2 })
-                ));
-                var dust = makeDust(E, impactDir, R);
-                addToScene(dust.points);
-                var rocks = makeRocks(impactDir, R);
-                addToScene(rocks.group);
-                var light = addToScene(new THREE.PointLight(0xff8a3a, 0, 1400));
-                var core = addToScene(sprite(fireTex(), 10, 0));
-                var flashed = false;
-
-                every(function (dt, t) {
-                    dust.update(dt, t);
-                    rocks.update(dt, t);
-                    // body: heats up, then collapses between 0.35s and 1.3s
-                    var c = clamp((t - 0.35) / 0.95, 0, 1);
-                    body.scale.setScalar(Math.max(0.001, 1 - c * c * c));
-                    body.material.emissiveIntensity = 0.12 + 0.9 * c * c; // dark, glows only as it is crushed
-                    body.visible = c < 1;
-                    if (c >= 1 && !flashed) {
-                        flashed = true;
-                        flash.classList.add('on');
-                        setTimeout(function () { flash.classList.remove('on'); }, 60);
-                    }
-                    // core flash after the collapse
-                    var f = t - 1.3;
-                    if (f > 0) {
-                        core.scale.setScalar(60 + f * 620);
-                        core.material.opacity = Math.max(0, 1 - f / 1.3);
-                        light.intensity = Math.max(0, 4 * Math.exp(-f * 1.4));
-                    } else {
-                        light.intensity = t * 1.2;
-                    }
-                    return t < 4.3;
-                });
-            }, 350);
-
-            setTimeout(function () { if (run && !run.done) say('planet integrity: 0%', 'doom-red'); }, 1900);
-
-            // CRT off, then reboot
-            setTimeout(function () { if (run && !run.done) crt.classList.add('off'); }, 4400);
-            setTimeout(function () { if (run && !run.done) reboot(boot); }, 5500);
+                var on = t > 2.0 && t < film.IMPACT - 0.55, p = on ? film.track(t) : null;
+                on = on && p.front && !p.behind;
+                reticle.classList.toggle('on', !!on);
+                if (on) {
+                    var left = film.IMPACT - t;
+                    var box = Math.max(26, p.size * vh + 12), side = vw > 640 ? box + 12 : -box; // label: beside the box, or under it on a phone
+                    reticle.style.setProperty('--r', box.toFixed(1) + 'px');
+                    reticle.style.transform = 'translate(' + (p.x * vw).toFixed(1) + 'px,' + (p.y * vh).toFixed(1) + 'px)';
+                    label.style.transform = vw > 640 ? '' : 'translateX(' + Math.max(0, 12 + box - p.x * vw).toFixed(1) + 'px)';
+                    label.textContent = '2026-AV  ' + Math.round(p.range * 6371).toLocaleString('en') + ' km  T-' + left.toFixed(1) + 's';
+                    reticle.classList.toggle('lock', left < 1.9);
+                    reticle.classList.toggle('flip', p.x * vw + side + 200 > vw); // would run off the edge
+                }
+            })(last);
         }
     }
 
@@ -500,37 +278,26 @@
         at(0.25 + lines.length * 0.33 + 0.6, function () { finish(true); });
     }
 
-    function onKey(e) {
-        if (e.key === 'Escape' && run && !run.done) {
-            e.preventDefault();
-            e.stopPropagation();
-            finish(false);
-        }
-    }
-
     function finish(completed) {
         if (!run || run.done) return;
         var r = run;
         r.done = true;
         r.timers.forEach(clearTimeout);
         cancelAnimationFrame(r.raf);
-        document.removeEventListener('keydown', onKey, true);
+        document.removeEventListener('keydown', r.keys, true);
+        if (r.resize) window.removeEventListener('resize', r.resize);
+        if (r.sound) r.sound.stop();
 
-        var E = r.E;
-        if (E && E.scene) {
-            r.objects.forEach(function (o) { E.scene.remove(o); });
-            if (E.earth) E.earth.visible = true;
-            r.hidden.forEach(function (g) { g.visible = true; });
-            if (r.cam) E.camera.position.copy(r.cam);
-        }
-        if (r.stage) {
-            r.stage.classList.remove('doom-stage');
-            window.dispatchEvent(new Event('resize'));
-        }
         document.documentElement.classList.remove('doom-lock');
-
         r.nodes.forEach(function (n) { n.classList.add('fade'); });
-        setTimeout(function () { r.nodes.forEach(function (n) { n.remove(); }); }, 900);
+        setTimeout(function () {
+            if (r.film) r.film.dispose();
+            r.nodes.forEach(function (n) { n.remove(); });
+        }, 900);
+
+        // hand the GPU back to the hero globe, if it is on screen
+        var stage = document.getElementById('earth-container');
+        if (r.E && stage) { var b = stage.getBoundingClientRect(); r.E.paused = b.bottom < 0 || b.top > window.innerHeight; }
         run = null;
 
         if (typeof window.showNotification === 'function') {

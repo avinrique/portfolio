@@ -168,9 +168,11 @@
             '<div class="t-name">' + esc(p.name) + '</div>' +
             '<div class="t-sub">' + dots((p.kind || []).map(function (x) { return KIND[x] || x; })) + '</div>' +
             '<div class="t-prose"><p>' + esc(p.summary || p.description) + '</p></div>' +
+            (p.how ? '<div class="t-prose"><p class="t-dim">' + esc(p.how) + '</p></div>' : '') +
+            ((p.flow || []).length ? '<p class="t-dim">' + p.flow.map(esc).join(' → ') + '</p>' : '') +
             ((p.features || []).length ? label('What it does') + '<ul class="t-list">' + p.features.map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' : '') +
             label('Details') +
-            kv([['Stack', dots(splitList(p.tech))]].concat(links)) +
+            kv((p.role ? [['Role', esc(p.role)]] : []).concat([['Stack', dots(splitList(p.tech))]], links)) +
             hint(cmd('show ' + k, 'Open on page') + '<span class="t-sep">·</span>' + cmd('project ' + prev, '← ' + P[prev].name) + '<span class="t-sep">·</span>' + cmd('project ' + next, P[next].name + ' →'))
         );
     };
@@ -291,6 +293,9 @@
     C.experience = function () {
         return block(
             title('Experience') +
+            (data.experience || []).map(function (x) {
+                return label(x.when + '  ·  ' + x.title) + '<p class="t-dim">' + esc(x.org) + '</p><ul class="t-list">' + (x.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul>';
+            }).join('') +
             kv((data.stats || []).map(function (s) { return [s.title, esc(s.number)]; })) +
             hint('The work itself is under ' + cmd('projects') + '; the full history is in the ' + cmd('resume') + '.')
         );

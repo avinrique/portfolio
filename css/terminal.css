@@ -342,15 +342,14 @@ body.console-open .terminal-button { opacity: 0; pointer-events: none; transform
 /* ---------- destroy sequence (js/doom.js) ---------- */
 html.doom-lock { overflow: hidden; }
 html.doom-lock .terminal-button, html.doom-lock #toast-stack, html.doom-lock .topbar { opacity: 0 !important; pointer-events: none !important; }
-.earth-container.doom-stage {
-    position: fixed !important; inset: 0; z-index: 100000;
-    width: 100vw !important; height: 100vh; height: 100dvh; aspect-ratio: auto;
-    margin: 0 !important; max-height: none;
-    opacity: 1 !important; transform: none !important; transition: none !important;
+#doom-canvas {
+    position: fixed; inset: 0; z-index: 100000; width: 100vw; height: 100vh; height: 100dvh;
+    background: #000; opacity: 0; transition: opacity 0.6s linear;
 }
+#doom-canvas.on { opacity: 1; }
 #doom-veil {
     position: fixed; inset: 0; z-index: 99990;
-    background: radial-gradient(ellipse at center, #120d08 0%, #050403 70%);
+    background: #000;
     opacity: 0; transition: opacity 0.7s var(--ease);
 }
 #doom-veil.on { opacity: 1; }
@@ -360,35 +359,39 @@ html.doom-lock .terminal-button, html.doom-lock #toast-stack, html.doom-lock .to
     opacity: 0; transition: opacity 0.5s;
 }
 #doom-hud.on { opacity: 1; }
-.doom-log { position: absolute; bottom: 1.5rem; left: var(--pad); display: flex; flex-direction: column; gap: 0.3rem; }
+.doom-log { position: absolute; bottom: 1.2rem; left: var(--pad); display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.72rem; white-space: pre; }
 .doom-log div { animation: line-in 0.3s var(--ease) both; }
 .doom-head { color: var(--ink); letter-spacing: 0.16em; }
 .doom-red { color: #ff5a3c; }
-.doom-big { font-size: 2.4rem; letter-spacing: 0.2em; animation: doom-blink 0.5s steps(2) 4 !important; }
-@keyframes doom-blink { 50% { opacity: 0.2; } }
-.doom-abort { position: absolute; right: var(--pad); bottom: 1.5rem; color: var(--ink-3); }
+.doom-abort { position: absolute; right: var(--pad); bottom: 1.2rem; display: flex; gap: 1.4rem; color: var(--ink-3); font-size: 0.72rem; }
+#doom-hud.hit .doom-abort, #doom-hud.hit .doom-log { opacity: 0; }
+.doom-abort, .doom-log { transition: opacity 0.4s; }
+.doom-abort button { font: inherit; color: inherit; pointer-events: auto; padding: 0.3rem 0; }
+.doom-abort button:hover { color: var(--ink); }
 .doom-reticle {
     position: absolute; left: 0; top: 0; width: 0; height: 0; opacity: 0; transition: opacity 0.3s;
 }
 .doom-reticle.on { opacity: 1; }
 .doom-reticle::before {
-    content: ''; position: absolute; left: -34px; top: -34px; width: 68px; height: 68px;
+    content: ''; position: absolute; left: calc(var(--r, 34px) * -1); top: calc(var(--r, 34px) * -1); width: calc(var(--r, 34px) * 2); height: calc(var(--r, 34px) * 2);
     --c: var(--amber);
     background:
         linear-gradient(var(--c), var(--c)) 0 0 / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 0 / 1px 16px no-repeat,
         linear-gradient(var(--c), var(--c)) 100% 0 / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 0 / 1px 16px no-repeat,
         linear-gradient(var(--c), var(--c)) 0 100% / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 0 100% / 1px 16px no-repeat,
         linear-gradient(var(--c), var(--c)) 100% 100% / 16px 1px no-repeat, linear-gradient(var(--c), var(--c)) 100% 100% / 1px 16px no-repeat;
-    animation: reticle-spin 3s linear infinite;
 }
-.doom-reticle::after { content: ''; position: absolute; left: -2px; top: -2px; width: 4px; height: 4px; border-radius: 50%; background: var(--amber); }
-.doom-reticle.lock::after { background: #ff5a3c; }
-.doom-reticle.lock::before { --c: #ff5a3c; animation-duration: 0.6s; }
-@keyframes reticle-spin { to { transform: rotate(90deg); } }
-.doom-reticle span { position: absolute; left: 44px; top: -8px; white-space: nowrap; }
+.doom-reticle.lock::before { --c: #ff5a3c; }
+.doom-reticle span { position: absolute; left: calc(var(--r, 34px) + 12px); top: -8px; white-space: nowrap; }
+.doom-reticle.flip span { left: auto; right: calc(var(--r, 34px) + 12px); }
 .doom-reticle.lock span { color: #ff5a3c; }
-#doom-flash { position: fixed; inset: 0; z-index: 100003; pointer-events: none; background: #fff6e8; opacity: 0; transition: opacity 0.9s ease-out; }
-#doom-flash.on { opacity: 1; transition: none; }
+@media (max-width: 640px) {
+    .doom-log { bottom: 4rem; }
+    .doom-abort { left: var(--pad); justify-content: space-between; }
+    .doom-abort button { padding: 0.8rem 0; }
+    .doom-reticle span { left: calc(var(--r, 34px) * -1); top: calc(var(--r, 34px) + 8px); }
+    .doom-reticle.flip span { right: calc(var(--r, 34px) * -1); }
+}
 #doom-crt { position: fixed; inset: 0; z-index: 100004; pointer-events: none; }
 #doom-crt i { position: absolute; left: 0; right: 0; display: block; }
 #doom-crt .crt-top, #doom-crt .crt-bottom { height: 50%; background: #000; transform: scaleY(0); transition: transform 0.32s cubic-bezier(0.7, 0, 0.84, 0); }
@@ -411,7 +414,7 @@ html.doom-lock .terminal-button, html.doom-lock #toast-stack, html.doom-lock .to
 #doom-boot pre { font-family: var(--mono); font-size: 0.85rem; line-height: 1.8; color: var(--ink-2); white-space: pre-wrap; max-width: 640px; width: 100%; }
 #doom-boot .h { color: var(--amber); }
 #doom-boot .w { color: #ffcf6e; }
-#doom-veil.fade, #doom-hud.fade, #doom-boot.fade, #doom-crt.fade, #doom-flash.fade { opacity: 0 !important; transition: opacity 0.8s var(--ease) !important; }
+#doom-veil.fade, #doom-hud.fade, #doom-boot.fade, #doom-crt.fade, #doom-canvas.fade { opacity: 0 !important; transition: opacity 0.8s var(--ease) !important; }
 #doom-crt.fade i { transition: none; }
 
 /* ---------- terminal presentation (js/term-ui.js) ---------- */
@@ -474,4 +477,41 @@ a.t-meta:hover { color: var(--amber) !important; }
     .t-kv { grid-template-columns: 1fr; gap: 0; }
     .t-kv dt { margin-top: 0.45rem; }
     .t-row { flex-direction: column; gap: 0; }
+}
+
+/* ---------- lunar (js/lunar.js) ---------- */
+html.lunar-lock { overflow: hidden; }
+html.lunar-lock .terminal-button, html.lunar-lock #toast-stack, html.lunar-lock .topbar { opacity: 0 !important; pointer-events: none !important; }
+#lunar { position: fixed; inset: 0; z-index: 100000; background: #030304; color: var(--ink); opacity: 0; transition: opacity 0.75s var(--ease); font-family: var(--mono); font-size: 0.78rem; overflow: hidden; }
+#lunar.on { opacity: 1; }
+#lunar canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.8s var(--ease); }
+#lunar.is-ready canvas { opacity: 1; }
+.lunar-wait { position: absolute; left: var(--pad); bottom: 2.4rem; color: var(--ink-3); transition: opacity 0.6s; }
+#lunar.is-ready .lunar-wait { opacity: 0; }
+.lunar-text { position: absolute; left: var(--pad); bottom: 2.4rem; opacity: 0; transition: opacity 1.4s var(--ease) 0.5s; font-variant-numeric: tabular-nums; pointer-events: none; }
+#lunar.is-ready .lunar-text { opacity: 1; }
+.lunar-when { color: var(--amber); }
+.lunar-phase { position: relative; font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 5.6vw, 5rem); line-height: 1.1; margin: 0.3rem 0 0.5rem; white-space: nowrap; }
+.lunar-phase span { display: block; }
+.lunar-phase .out { position: absolute; left: 0; top: 0; animation: lunar-out 0.6s var(--ease) both; }
+.lunar-phase .in { animation: lunar-in 0.9s var(--ease) both; }
+@keyframes lunar-out { to { opacity: 0; transform: translateY(-0.28em); filter: blur(6px); } }
+@keyframes lunar-in { from { opacity: 0; transform: translateY(0.28em); filter: blur(6px); } }
+.lunar-data { color: var(--ink-2); white-space: pre; }
+.lunar-note { color: var(--ink-3); min-height: 1.6em; margin-top: 0.35rem; opacity: 0; transition: opacity 0.8s; }
+.lunar-note.on { opacity: 1; }
+.lunar-eye { position: absolute; right: var(--pad); bottom: 3.6rem; width: 190px; height: 190px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-2); opacity: 0; }
+.lunar-eye span { position: absolute; top: calc(100% + 0.5rem); left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); font-size: 0.72rem; }
+.lunar-marks div { position: absolute; left: 0; top: 0; text-align: center; font-size: 0.7rem; line-height: 1.45; color: var(--ink-2); white-space: nowrap; opacity: 0; will-change: transform; }
+.lunar-marks b { display: block; font-weight: 400; color: var(--ink); }
+.lunar-keys { position: absolute; right: var(--pad); top: 1.6rem; display: flex; gap: 1.6rem; }
+.lunar-keys button { font: inherit; color: var(--ink-3); padding: 0.6rem 0; transition: color 0.25s, opacity 0.5s; }
+.lunar-keys button:hover, .lunar-keys button:focus-visible { color: var(--ink); }
+.lunar-again { opacity: 0; pointer-events: none; }
+#lunar.is-live .lunar-again { opacity: 1; pointer-events: auto; }
+.lunar-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--amber); transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity 0.8s; }
+@media (max-width: 640px) {
+    .lunar-eye { bottom: auto; top: 4.6rem; width: 104px; height: 104px; }
+    .lunar-text, .lunar-wait { bottom: 1.8rem; right: var(--pad); }
+    .lunar-marks div { font-size: 0.62rem; }
 }
