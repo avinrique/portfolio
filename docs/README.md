@@ -1,8 +1,8 @@
 # 🚀 Avinav Gupta - Interactive Portfolio
 
-> A modern, interactive portfolio website featuring a custom terminal emulator, glassmorphism design, and cutting-edge web technologies.
+> A modern, interactive portfolio website featuring a custom terminal emulator, a live 3D globe, and a real-time WebGL planet-ending collision (type `destroy`).
 
-[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen)](https://your-portfolio-url.com)
+[![Live Demo](https://img.shields.io/badge/Live-Demo-brightgreen)](https://avinrique.github.io/portfolio/)
 [![License](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![GitHub Stars](https://img.shields.io/github/stars/avinrique/portfolio)](https://github.com/avinrique/portfolio)
 
@@ -16,7 +16,8 @@ An immersive, terminal-driven portfolio showcasing my journey as a full-stack de
 - 🌤️ **Real-time Weather** - Live weather data integration
 - 🔧 **System Information** - Comprehensive device and browser diagnostics
 - 📱 **Responsive Design** - Seamless experience across all devices
-- 🎨 **Glassmorphism UI** - Modern design with blur effects and neon accents
+- 🎨 **Editorial design** - Warm black, bone text and an amber accent
+- ☄️ **`destroy`** - A film-style asteroid impact rendered live in WebGL2, with a text fallback
 
 ## 🚀 Features
 
@@ -83,7 +84,6 @@ An immersive, terminal-driven portfolio showcasing my journey as a full-stack de
 </details>
 
 ### 🎨 Design Features
-- **Glassmorphism Effects** - Modern blur and transparency effects
 - **Custom Animations** - Smooth transitions and loading sequences
 - **Responsive Layout** - Mobile-first design approach
 - **Interactive Elements** - Hover effects and micro-interactions
@@ -103,7 +103,6 @@ An immersive, terminal-driven portfolio showcasing my journey as a full-stack de
 - **CSS3** - Advanced styling with modern features
   - CSS Grid & Flexbox
   - Custom Properties (CSS Variables)
-  - Backdrop Filter (Glassmorphism)
   - Keyframe Animations
 - **Vanilla JavaScript** - No frameworks, pure JS implementation
   - ES6+ Features
@@ -119,7 +118,8 @@ An immersive, terminal-driven portfolio showcasing my journey as a full-stack de
 
 ### Tools & Libraries
 - **Font Awesome** - Icon library
-- **Google Fonts** - Typography (Segoe UI, Roboto)
+- **Three.js** - Hero globe and the `destroy` film
+- **Google Fonts** - Instrument Serif, IBM Plex Sans, IBM Plex Mono
 
 ## 📦 Installation
 

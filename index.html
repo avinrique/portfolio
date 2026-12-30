@@ -8,16 +8,22 @@
     <meta name="theme-color" content="#0f0e0c">
     <meta property="og:title" content="Avinav Gupta | Portfolio">
     <meta property="og:description" content="Full-stack developer in Biratnagar, Nepal. Web apps, LLM tools and embedded hardware. There's a terminal too: press `.">
-    <meta property="og:image" content="https://avatars.githubusercontent.com/u/67151782?v=4">
+    <meta property="og:url" content="https://avinrique.github.io/portfolio/">
+    <meta property="og:image" content="https://avinrique.github.io/portfolio/assets/images/og.png">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:image:alt" content="Avinav Gupta: I build web apps, LLM tools, and the occasional robot.">
     <meta property="og:type" content="website">
+    <link rel="canonical" href="https://avinrique.github.io/portfolio/">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@avinrique">
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Avinav Gupta", "alternateName": "avinrique", "url": "https://avinrique.github.io/portfolio/", "jobTitle": "Full-stack developer", "address": {"@type": "PostalAddress", "addressLocality": "Biratnagar", "addressCountry": "NP"}, "sameAs": ["https://github.com/avinrique", "https://www.linkedin.com/in/avingupta01/", "https://x.com/avinrique"]}</script>
     <title id="page-title">Avinav Gupta | Portfolio</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f0e0c'/%3E%3Ctext x='6' y='22' font-family='monospace' font-size='16' fill='%23f2a33a'%3E%3E_%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:wght@400;500;600&family=Instrument+Serif:ital@0;1&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.2/css/all.min.css">
     <link rel="stylesheet" href="css/site.css">
     <link rel="stylesheet" href="css/terminal.css">
     <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js" defer></script>
@@ -35,10 +41,11 @@
         </a>
         <nav class="topnav" id="topnav" aria-label="Sections">
             <a href="#work"><span>01</span>Work</a>
-            <a href="#toolkit"><span>02</span>Toolkit</a>
-            <a href="#about"><span>03</span>About</a>
-            <a href="#log"><span>04</span>Log</a>
-            <a href="#contact"><span>05</span>Contact</a>
+            <a href="#experience"><span>02</span>Experience</a>
+            <a href="#toolkit"><span>03</span>Toolkit</a>
+            <a href="#about"><span>04</span>About</a>
+            <a href="#log"><span>05</span>Log</a>
+            <a href="#contact"><span>06</span>Contact</a>
         </nav>
         <div class="topbar-right">
             <span class="clock" title="Local time in Biratnagar"><span class="clock-dot"></span><span id="clock">--:--</span> NPT</span>
@@ -70,6 +77,7 @@
                     <span class="fig-label">Fig. 1</span>
                     Earth, live. It turns with your clock, and the moon follows the real 29.5-day lunar cycle.
                     <span class="fig-data" id="moon-phase"></span>
+                    <button class="fig-dare" id="dare" type="button">Please don't run <code>destroy</code></button>
                 </figcaption>
             </figure>
 
@@ -80,23 +88,33 @@
             <div class="section-head">
                 <span class="section-num">01</span>
                 <h2 class="section-title" data-split>Selected work</h2>
-                <div class="filters" role="tablist" aria-label="Filter projects">
-                    <button class="filter is-active" data-filter="all" role="tab" aria-selected="true">All</button>
-                    <button class="filter" data-filter="web" role="tab" aria-selected="false">Web</button>
-                    <button class="filter" data-filter="ai" role="tab" aria-selected="false">AI</button>
-                    <button class="filter" data-filter="hardware" role="tab" aria-selected="false">Hardware</button>
-                    <button class="filter" data-filter="security" role="tab" aria-selected="false">Security</button>
+                <div class="filters" role="group" aria-label="Filter projects">
+                    <button class="filter is-active" data-filter="all" aria-pressed="true">All</button>
+                    <button class="filter" data-filter="web" aria-pressed="false">Web</button>
+                    <button class="filter" data-filter="ai" aria-pressed="false">AI</button>
+                    <button class="filter" data-filter="hardware" aria-pressed="false">Hardware</button>
+                    <button class="filter" data-filter="security" aria-pressed="false">Security</button>
                 </div>
             </div>
             <ol class="work-list" id="work-list"></ol>
-            <p class="section-note">There's more in the terminal. Press <kbd>`</kbd> and type <code>projects</code>.</p>
+            <p class="section-note">Prefer a keyboard? Press <kbd>`</kbd> and type <code>projects</code>.</p>
             <div class="preview" id="preview" aria-hidden="true"><img alt=""></div>
+        </section>
+
+        <!-- Experience -->
+        <section class="section" id="experience">
+            <div class="section-head">
+                <span class="section-num">02</span>
+                <h2 class="section-title" data-split>Experience</h2>
+            </div>
+            <ol class="xp" id="xp"></ol>
+            <div class="certs" id="certs" hidden></div>
         </section>
 
         <!-- Toolkit -->
         <section class="section" id="toolkit">
             <div class="section-head">
-                <span class="section-num">02</span>
+                <span class="section-num">03</span>
                 <h2 class="section-title" data-split>Toolkit</h2>
             </div>
             <dl class="spec" id="spec"></dl>
@@ -105,7 +123,7 @@
         <!-- About -->
         <section class="section" id="about">
             <div class="section-head">
-                <span class="section-num">03</span>
+                <span class="section-num">04</span>
                 <h2 class="section-title" data-split>About</h2>
             </div>
             <div class="about">
@@ -122,8 +140,8 @@
         <!-- Log (live from GitHub) -->
         <section class="section" id="log">
             <div class="section-head">
-                <span class="section-num">04</span>
-                <h2 class="section-title" data-split>Recently pushed</h2>
+                <span class="section-num">05</span>
+                <h2 class="section-title" data-split>From GitHub</h2>
                 <p class="section-aside">Pulled live from <a id="gh-link" href="https://github.com/avinrique" target="_blank" rel="noopener">GitHub</a>.</p>
             </div>
             <ul class="log" id="gh-log">
@@ -134,7 +152,7 @@
         <!-- Contact -->
         <section class="section contact" id="contact">
             <div class="section-head">
-                <span class="section-num">05</span>
+                <span class="section-num">06</span>
                 <h2 class="section-title" data-split>Contact</h2>
             </div>
             <p class="contact-lead" data-reveal>Have a project, a bug, or a board that won't boot? Write to me.</p>
@@ -151,6 +169,10 @@
         <p id="footer-text">&copy; 2026 Avinav Gupta</p>
         <p>Plain HTML, CSS and JS, no framework. Press <kbd>`</kbd> for the terminal.</p>
     </footer>
+
+    <noscript>
+        <p class="noscript">This page builds itself with JavaScript. Without it: <a href="assets/Abhinav_Gupta_Resume.pdf">résumé (PDF)</a>, <a href="https://github.com/avinrique">GitHub</a>, <a href="mailto:avigupta2001ad@gmail.com">avigupta2001ad@gmail.com</a>.</p>
+    </noscript>
 
     <!-- Terminal (AvinTerm): a drop-down console -->
     <div id="avin-terminal-component">

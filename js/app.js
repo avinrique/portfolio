@@ -2906,7 +2906,7 @@ User agent: ${userAgent}`;
         if (typeof window.runDestroySequence !== 'function') return '<span class="avin-terminal-error">destroy: module not loaded</span>';
         setTimeout(() => window.runDestroySequence(), 900);
         return `<span class="avin-terminal-error">destroy: this ends the world. proceeding anyway.</span>
-<span class="t-dim">press esc at any point to call it off.</span>`;
+<span class="t-dim">esc calls it off, m turns the sound on.</span>`;
     },
 
     // Aliases for destroy command

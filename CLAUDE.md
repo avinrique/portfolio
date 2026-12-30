@@ -31,9 +31,15 @@ python3 -m http.server 8000
   `contact`, `resume`, `commands`; adds `show <name>` (opens the project on the page via `window.openProject`),
   `copy email`. Output is laid out as readable documents (`.t-*` classes); command names are quiet links,
   "did you mean" (`window.TermUI.notFound`), ghost completion (→ accepts), Ctrl+L, Ctrl+C.
-- **`js/doom.js`**: the `destroy` easter egg (`window.runDestroySequence`): full-screen globe, asteroid with
-  trail + reticle, impact, then the planet disintegrates into its own land dots (needs `window.__earthLand`
-  from site.js) with tumbling rocks and a collapsing core; CRT off, reboot log, full restore. Esc aborts.
+- **`js/doom.js`**: runs the `destroy` easter egg (`window.runDestroySequence`, also the button under the hero
+  globe): HUD and cues, synthesised sound (M, off by default), CRT off, reboot log, full restore. Esc aborts.
+  Times a heavy frame first and picks a render resolution to suit the GPU. Falls back to a text version without
+  WebGL2, with reduced motion, or if the imagery fails to load.
+- **`js/doom-film.js`** (injected by doom.js on demand, never on page load): the film renderer. Own canvas and
+  WebGL2 context. `DoomFilm.create(canvas)` resolves to `{ render(t), size, track, cost, dispose, ... }`; a frame is
+  a pure function of `t`, so any moment can be inspected from the console. Passes: HDR scene (pre-fractured
+  crust, mantle, asteroid, debris) -> ray-marched volume -> atmosphere -> bloom, shafts -> ACES grade, FXAA, grain.
+  Timing constants (`IMPACT`, `CUT`, `BREAK`, `FLASH`) are at the top.
 - **`css/site.css`**: page styles. Design tokens live in `:root`.
 - **`css/terminal.css`**: terminal drawer, toasts, and keyframes used by terminal commands
   (`rainbow-bg`, `textGlitch`, `tvStatic`, `tvFlicker`, `explosionGrow`, `moonOrbit`, ...).
@@ -57,20 +63,25 @@ sets when the globe is off-screen), `window.showNotification`.
 **`portfolio.json`** holds all content:
 - `name`, `alias`, `heroLine` (HTML allowed, `<em>` is highlighted), `tagline`, `avatarUrl`, `resumeFile`
 - `aboutParagraphs`, `stats` (rendered as the facts list), `contact` (email, location, socials)
+- `experience`: `{ when, title, org, points[] }` rows for the Experience section and the `experience` command
 - `skills`: one row per key in the Toolkit spec sheet (commas inside parentheses are kept together)
 - `projects`: keyed object used by both the page and the terminal. Page fields: `name`, `summary`,
   `tech`, `features`, `kind` (any of `web`, `ai`, `hardware`, `security` for the filters), `image`
-  (optional, used for the hover preview), `demo` (`"N/A"` hides it), `github` (empty string = private)
+  (optional, hover preview and open detail), `role`, `how` (a paragraph), `flow` (list of steps, drawn as a chain), `demo` (`"N/A"` hides it), `github` (empty string = private)
 - `githubFeed`: `{ enabled, count, exclude: [repo names] }`
 
-**`docs/achievements.json`**: certifications etc. for the `certs` / `achievements` commands.
+**`docs/achievements.json`**: certifications (Experience section and `certs`), `achievements`.
+
+`assets/images/og.png` is the 1200x630 social preview; regenerate it if the hero line changes.
 
 ## External Dependencies
 
 Loaded via CDN in `index.html` (no npm/package.json):
-- Font Awesome 6.4.0 (icons)
+- Font Awesome 6.5.2 (icons)
 - Three.js r128 (3D earth globe in hero section)
 - Google Fonts: Instrument Serif, IBM Plex Sans, IBM Plex Mono
 - simple-icons@16 via jsDelivr (toolkit logos, used as CSS masks; map in `LOGOS` in site.js)
 - world-atlas@2 land-110m.json via jsDelivr (earth texture)
-- GitHub REST API, unauthenticated (Recently pushed feed)
+- GitHub REST API, unauthenticated (From GitHub feed)
+- three-globe@2.31.0 example images via jsDelivr (Earth day/night/topography/water/clouds, about 8 MB, only when
+  `destroy` runs)

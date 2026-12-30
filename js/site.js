@@ -36,7 +36,7 @@
         'llms (gemini, gpt)': 'si:googlegemini', 'tensorflow': 'si:tensorflow', 'pytorch': 'si:pytorch',
         'esp32': 'si:espressif', 'raspberry pi': 'si:raspberrypi', 'arduino': 'si:arduino',
         '3d modeling': 'si:blender', 'linux': 'si:linux', 'selenium': 'si:selenium',
-        'firebase': 'si:firebase', 'typescript': 'si:typescript', 'next.js': 'si:nextdotjs'
+        'firebase': 'si:firebase', 'redis': 'si:redis', 'typescript': 'si:typescript', 'next.js': 'si:nextdotjs'
     };
     function toolChip(name, j) {
         var logo = LOGOS[name.toLowerCase()];
@@ -105,7 +105,7 @@
         var socials = [
             ['GitHub', 'fab fa-github', c.github],
             ['LinkedIn', 'fab fa-linkedin-in', c.linkedin],
-            ['X / Twitter', 'fab fa-twitter', c.twitter],
+            ['X / Twitter', 'fab fa-x-twitter', c.twitter],
             ['Instagram', 'fab fa-instagram', c.instagram]
         ].filter(function (s) { return s[2] && s[2].url; });
         $('#socials').innerHTML = socials.map(function (s, i) {
@@ -131,6 +131,8 @@
             if (p.github) links.push('<a href="' + esc(p.github) + '" target="_blank" rel="noopener">Source ↗</a>');
             if (!links.length) links.push('<span class="muted">Source is private. Happy to walk through it.</span>');
 
+            var flow = (p.flow || []).length ? '<ol class="work-flow" aria-label="How it flows">' + p.flow.map(function (f, j) { return '<li style="--j:' + j + '">' + esc(f) + '</li>'; }).join('') + '</ol>' : '';
+
             return '<li class="work-item" data-reveal style="--d:' + (i * 0.05) + 's" data-kind="' + esc((p.kind || []).join(' ')) + '" data-image="' + esc(p.image || '') + '">' +
                 '<button class="work-row" type="button" aria-expanded="false" aria-controls="wd-' + key + '">' +
                     '<span class="work-idx">' + idx + '</span>' +
@@ -139,10 +141,12 @@
                     '<span class="work-arrow"><i class="fas fa-plus"></i></span>' +
                 '</button>' +
                 '<div class="work-detail" id="wd-' + key + '" role="region"><div class="work-detail-inner"><div class="work-detail-grid">' +
-                    '<div class="work-summary"><p>' + esc(p.summary || p.description) + '</p>' +
-                        (p.image ? '<img class="work-shot" src="' + esc(p.image) + '" alt="" loading="lazy">' : '') +
+                    '<div class="work-summary"><p class="work-lead">' + esc(p.summary || p.description) + '</p>' +
+                        (p.how ? '<p>' + esc(p.how) + '</p>' : '') + flow +
+                        (p.image ? '<img class="work-shot" src="' + esc(p.image) + '" alt="' + esc(p.name) + '" loading="lazy">' : '') +
                     '</div>' +
                     '<div class="work-side">' +
+                        (p.role ? '<p class="work-role"><span>Role</span>' + esc(p.role) + '</p>' : '') +
                         '<ul class="work-features">' + (p.features || []).map(function (f) { return '<li>' + esc(f) + '</li>'; }).join('') + '</ul>' +
                         '<div class="work-links">' + links.join('') + '</div>' +
                         '<p class="work-cmd">$ project ' + esc(key) + '</p>' +
@@ -175,7 +179,7 @@
                 $$('.filter').forEach(function (b) {
                     var on = b === btn;
                     b.classList.toggle('is-active', on);
-                    b.setAttribute('aria-selected', on ? 'true' : 'false');
+                    b.setAttribute('aria-pressed', on ? 'true' : 'false');
                 });
                 var shown = 0;
                 $$('.work-item', list).forEach(function (item) {
@@ -242,6 +246,32 @@
         window.addEventListener('scroll', hidePreview, { passive: true });
     }
 
+    /* ---------------- Experience + certificates ---------------- */
+
+    function renderExperience() {
+        var xp = data.experience || [];
+        if (!xp.length) { $('#experience').style.display = 'none'; $('a[href="#experience"]').style.display = 'none'; return; }
+        $('#xp').innerHTML = xp.map(function (x, i) {
+            return '<li class="xp-row" data-reveal style="--d:' + (i * 0.06) + 's"><span class="xp-when">' + esc(x.when) + '</span>' +
+                '<div class="xp-what"><h3>' + esc(x.title) + '</h3><p>' + esc(x.org) + '</p></div>' +
+                '<ul class="xp-points">' + (x.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></li>';
+        }).join('');
+
+        fetch(data.certifications || 'docs/achievements.json').then(function (r) { if (!r.ok) throw new Error(r.status); return r.json(); }).then(function (j) {
+            var by = {}, box = $('#certs');
+            (j.certifications || []).forEach(function (c) { if (c.verificationUrl) (by[c.issuer] = by[c.issuer] || []).push(c); });
+            var issuers = Object.keys(by);
+            if (!issuers.length) return;
+            box.innerHTML = '<span class="xp-when">Certificates</span><div class="cert-groups">' + issuers.map(function (k) {
+                return '<div data-reveal><h3>' + esc(k) + '</h3><ul>' + by[k].map(function (c) {
+                    return '<li><a href="' + esc(c.verificationUrl) + '" target="_blank" rel="noopener">' + esc(c.title.replace(/^DeepLearning\.AI Course\s*-\s*/i, '')) + '<span>verify ↗</span></a></li>';
+                }).join('') + '</ul></div>';
+            }).join('') + '</div>';
+            box.hidden = false;
+            observeReveals(box);
+        }).catch(function () { /* the terminal's `certs` command still explains */ });
+    }
+
     /* ---------------- GitHub log ---------------- */
 
     var LANG = { JavaScript: '#f1e05a', TypeScript: '#3178c6', Python: '#3572A5', HTML: '#e34c26', CSS: '#563d7c',
@@ -267,7 +297,7 @@
             var color = LANG[r.language] || 'var(--ink-3)';
             return '<li data-reveal style="--d:' + (i * 0.06) + 's"><a href="' + esc(r.html_url) + '" target="_blank" rel="noopener">' +
                 '<span class="log-name">' + esc(r.name) + '<i class="fas fa-arrow-up-right-from-square"></i></span>' +
-                '<span class="log-desc">' + esc(r.description || 'No description yet.') + '</span>' +
+                '<span class="log-desc">' + esc(r.description || '') + '</span>' +
                 '<span class="log-meta">' + (r.language ? '<span><span class="lang-dot" style="background:' + color + '"></span>' + esc(r.language) + '</span>' : '') +
                 '<span>pushed ' + ago(r.pushed_at) + '</span></span>' +
                 '</a></li>';
@@ -536,7 +566,6 @@
                 });
 
                 var land = m.getImageData(0, 0, W, H).data;
-                window.__earthLand = { data: land, W: W, H: H }; // doom.js turns the planet into these dots
                 var tex = document.createElement('canvas');
                 tex.width = W; tex.height = H;
                 var t = tex.getContext('2d');
@@ -609,6 +638,7 @@
 
     function setupConsoleKeys() {
         $('#console-toggle').addEventListener('click', toggleConsole);
+        $('#dare').addEventListener('click', function () { if (window.runDestroySequence) window.runDestroySequence(); });
         document.addEventListener('keydown', function (e) {
             var t = window.terminal;
             if (!t) return;
@@ -649,6 +679,7 @@
     document.addEventListener('DOMContentLoaded', function () {
         renderText();
         renderWork();
+        renderExperience();
         splitWords($('#hero-title'));
         $$('[data-split]').forEach(splitChars);
         observeReveals(document);
