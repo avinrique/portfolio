@@ -17,6 +17,7 @@ An immersive, terminal-driven portfolio showcasing my journey as a full-stack de
 - 🔧 **System Information** - Comprehensive device and browser diagnostics
 - 📱 **Responsive Design** - Seamless experience across all devices
 - 🎨 **Editorial design** - Warm black, bone text and an amber accent
+- 🌗 **Live Earth and Moon** - At their real positions, to about a hundredth of a degree; type `lunar` for the month ahead
 - ☄️ **`destroy`** - A film-style asteroid impact rendered live in WebGL2, with a text fallback
 
 ## 🚀 Features

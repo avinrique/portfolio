@@ -3,7 +3,7 @@
   "username": "avinrique",
   "hostname": "avinterm",
   "alias": "Avinrique",
-  "tagline": "Full-stack developer · LLM tools · Embedded hardware",
+  "tagline": "Founder, Earthling Aid Tech · Full-stack developer · Embedded hardware",
   "avatarUrl": "https://avatars.githubusercontent.com/u/67151782?v=4",
   "resumeFile": "assets/Abhinav_Gupta_Resume.pdf",
   "welcomeMessage": "Welcome to AvinPortfolio v1.0.0! Type \"help\" to start.",
@@ -15,6 +15,10 @@
     "I work on Linux and deploy to AWS and Azure. I also like security work, because it shows me how things break before they reach users."
   ],
   "stats": [
+    {
+      "number": "Founder, Earthling Aid Tech",
+      "title": "Company"
+    },
     {
       "number": "3+ years",
       "title": "Building"
@@ -43,7 +47,11 @@
     "twitter": {
       "url": "https://x.com/avinrique",
       "label": "@avinrique"
-    }
+    },
+    "coords": [
+      26.45,
+      87.28
+    ]
   },
   "skills": {
     "Languages": "Java, JavaScript, TypeScript, Python, Shell",
@@ -66,16 +74,16 @@
         "Admin analytics dashboard",
         "Live camera stream monitoring"
       ],
-      "demo": "N/A",
+      "demo": "https://prepzer0.co.in",
       "github": "",
       "kind": [
         "web",
         "ai"
       ],
-      "image": "assets/images/prep.png",
+      "image": "assets/images/prepzer0.webp",
       "summary": "Placement tests with an AI proctor, built as a lower-cost alternative to HackerEarth for colleges and recruiters.",
       "role": "Project lead and developer, ongoing",
-      "how": "Candidates work through MCQ and programming rounds while the proctor watches the camera for extra faces and phones. Admins can follow the streams live and read the results on an analytics dashboard."
+      "how": "Candidates work through MCQ and programming rounds while the proctor watches the camera for extra faces and phones. Admins can follow the streams live and read the results on an analytics dashboard. It is live at Sai Vidya Institute of Technology and East Horizon School."
     },
     "dineview": {
       "name": "DineView",
@@ -103,6 +111,11 @@
         "Kitchen",
         "Served",
         "Paid"
+      ],
+      "uses": [
+        "React",
+        "TailwindCSS",
+        "Node.js"
       ]
     },
     "bot": {
@@ -131,6 +144,9 @@
         "Think",
         "Speak",
         "Emote"
+      ],
+      "uses": [
+        "Robotics"
       ]
     },
     "whatsappai": {
@@ -195,7 +211,11 @@
       "image": "",
       "summary": "Audits a machine against the CIS security benchmarks and turns the result into a report people can read.",
       "role": "Led development, on hold",
-      "how": "Built for Smart India Hackathon problem statement 1679. PowerShell runs the checks on Windows 11, Bash and Python run them on Ubuntu 22.04, and an Electron app handles reporting and customisation."
+      "how": "Built for Smart India Hackathon problem statement 1679. PowerShell runs the checks on Windows 11, Bash and Python run them on Ubuntu 22.04, and an Electron app handles reporting and customisation.",
+      "uses": [
+        "CIS Benchmarks",
+        "Linux"
+      ]
     },
     "aigleair": {
       "name": "Aigle Air",
@@ -214,7 +234,10 @@
       ],
       "image": "assets/images/aigleair.jpeg",
       "summary": "CO₂, O₂ and PM2.5 sensing on DFRobot hardware, shown on a public display between ad slots to make air quality visible.",
-      "role": "Leading development, ongoing"
+      "role": "Leading development, ongoing",
+      "uses": [
+        "IoT"
+      ]
     },
     "linuxos": {
       "name": "AI-Driven Linux OS",
@@ -274,10 +297,30 @@
   "experience": [
     {
       "when": "Current",
-      "title": "Project lead and developer",
-      "org": "Prepzer0, Aigle Air, companion bot",
+      "title": "Founder and CEO",
+      "org": "Earthling Aid Tech",
+      "url": "https://earthlingaidtech.com",
       "points": [
-        "Leading an AI-proctored placement testing platform for colleges and recruiters",
+        "Prepzer0, an AI-proctored exam platform, live at Sai Vidya Institute of Technology and East Horizon School",
+        "PrintnFlow, a self-service printing kiosk at BMSIT&M, with more than 10,000 pages printed",
+        "Twiddle Labs, college modules rebuilt as interactive courses",
+        "Hands-on workshops, with more than 1,700 students trained"
+      ]
+    },
+    {
+      "when": "Current",
+      "title": "Working with Curota.ai",
+      "org": "AI data annotation",
+      "url": "https://curota.ai",
+      "points": [
+        "Training data for precision-critical AI, from drone vision to medical imaging"
+      ]
+    },
+    {
+      "when": "Current",
+      "title": "Project lead and developer",
+      "org": "Aigle Air, companion bot",
+      "points": [
         "Leading a public air-quality sensor with a built-in ad display",
         "Took a talking desk robot from breadboard to a human-sized college info desk"
       ]
@@ -288,7 +331,7 @@
       "org": "Client work",
       "points": [
         "CustomisedPhoneCase: an online store with QR payments and an admin dashboard",
-        "Hald20ch: a restaurant website for a client in Switzerland",
+        "Halde20: a restaurant website for a client in Switzerland",
         "Chillaxmandu: an online liquor delivery platform",
         "Small utility libraries published on npm"
       ]

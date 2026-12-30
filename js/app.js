@@ -991,10 +991,11 @@ case 'contact':
                 this.earth = null;
                 this.moon = null;
                 this.satellites = [];
-                this.moonOrbit = { angle: 0, radius: 200, speed: 0.015 };
-                this.moonSpeed = 0.02; // Normal speed for real-time mode
+                this.moonGap = 205;       // scene units for the Moon's average distance (Earth's radius is 110)
+                this.viewAz = null;       // sun azimuth: which side we watch from
+                this.wind = matchMedia('(prefers-reduced-motion: reduce)').matches ? 1 : 0; // opening move, 0 to 1
+                this.look = { yaw: 0, pitch: 0, vy: 0, vp: 0, held: false, idle: 9 };
                 this.animationId = null;
-                this.startTime = Date.now();
                 
                 this.init();
             }
@@ -1028,7 +1029,11 @@ case 'contact':
                 this.createEarth();
                 this.createMoon();
                 this.createSatellites();
+                this.createAir();
+                this.createMarker();
+                this.createPath();
                 this.addLights();
+                this.setupLook();
                 this.animate();
                 this.setupResize();
             }
@@ -1063,10 +1068,6 @@ case 'contact':
                 });
                 
                 this.moon = new THREE.Mesh(moonGeometry, moonMaterial);
-                
-                // Position moon initially
-                this.updateMoonPosition();
-                
                 this.scene.add(this.moon);
             }
             
@@ -1135,7 +1136,7 @@ case 'contact':
                 
                 // Satellite orbital properties
                 const orbitalRadius = 130 + (index * 15); // Different orbital distances
-                const orbitalSpeed = 0.01 + (index * 0.003); // Different speeds
+                const orbitalSpeed = 0.13 - (index * 0.025); // radians per second; higher is slower
                 const orbitalInclination = (index * 30) * (Math.PI / 180); // Different orbital planes
                 
                 return {
@@ -1260,23 +1261,10 @@ case 'contact':
                 return this.createMoonTextures().map;
             }
 
-            updateMoonPosition() {
-                if (this.moon) {
-                    // Calculate moon position in diagonal orbit around Earth
-                    const x = Math.cos(this.moonOrbit.angle) * this.moonOrbit.radius;
-                    const z = Math.sin(this.moonOrbit.angle) * this.moonOrbit.radius * 0.8; // Flatten z for diagonal effect
-                    const y = Math.sin(this.moonOrbit.angle * 0.5) * 50; // More pronounced diagonal movement
-                    
-                    this.moon.position.set(x, y, z);
-                }
-            }
-            
-            updateSatellitePositions() {
-                const time = Date.now();
-                
+            updateSatellitePositions(dt) {
                 this.satellites.forEach((satellite, index) => {
                     // Update orbital angle
-                    satellite.angle += satellite.speed;
+                    satellite.angle += satellite.speed * dt;
                     
                     // Calculate 3D orbital position with inclination
                     const x = Math.cos(satellite.angle) * satellite.radius;
@@ -1289,11 +1277,11 @@ case 'contact':
                     satellite.group.position.set(x, y, z);
                     
                     // Rotate satellite body slowly for realism
-                    satellite.body.rotation.y += 0.002;
-                    satellite.body.rotation.x += 0.001;
+                    satellite.body.rotation.y += 0.12 * dt;
+                    satellite.body.rotation.x += 0.06 * dt;
                     
                     // Update blinking light
-                    satellite.blinkTimer += 16; // Roughly 60fps
+                    satellite.blinkTimer += dt * 1000;
                     const blinkCycle = 2000; // 2 second cycle
                     const blinkPhase = (satellite.blinkTimer % blinkCycle) / blinkCycle;
                     
@@ -1566,86 +1554,138 @@ case 'contact':
             }
             
             addLights() {
-                // Very subtle ambient lighting
-                const ambientLight = new THREE.AmbientLight(0xfff1dc, 0.32);
-                this.scene.add(ambientLight);
-                
-                // Subtle directional light
-                const directionalLight = new THREE.DirectionalLight(0xffe9cc, 1.05);
-                directionalLight.position.set(200, 200, 200);
-                this.scene.add(directionalLight);
-                
-                // Very soft rim light for shape definition
-                const rimLight = new THREE.DirectionalLight(0xffffff, 0.1);
-                rimLight.position.set(-200, -200, -200);
-                this.scene.add(rimLight);
+                // a little fill, so the night side reads as night and not as a hole
+                this.scene.add(new THREE.AmbientLight(0xfff1dc, 0.09));
+                // the Sun: its direction is set every frame from the real sky
+                this.sunLight = new THREE.DirectionalLight(0xffe9cc, 1.5);
+                this.scene.add(this.sunLight);
             }
             
-            animate() {
-                this.animationId = requestAnimationFrame(() => this.animate());
-                
-                // Calculate realtime rotations based on current time
-                this.updateRealtimeRotations();
-                
-                // Update satellites
-                this.updateSatellitePositions();
-                
-                if (!this.paused) this.renderer.render(this.scene, this.camera);
+            // thin glow of air on the sunlit edge
+            createAir() {
+                this.air = new THREE.Mesh(new THREE.SphereGeometry(119, 64, 64), new THREE.ShaderMaterial({
+                    uniforms: { uSun: { value: new THREE.Vector3(1, 0, 0) } },
+                    vertexShader: 'varying vec3 vN, vV; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vN = normalize(mat3(modelMatrix) * normal); vV = normalize(cameraPosition - w.xyz); gl_Position = projectionMatrix * viewMatrix * w; }',
+                    fragmentShader: 'uniform vec3 uSun; varying vec3 vN, vV; void main(){ float rim = pow(smoothstep(0., .42, -dot(vN, vV)), 2.6), day = smoothstep(-.25, .7, dot(vN, uSun)); float a = rim * day * .55; gl_FragColor = vec4(vec3(1., .72, .38) * a, a); }',
+                    side: THREE.BackSide, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending
+                }));
+                this.scene.add(this.air);
             }
             
-            updateRealtimeRotations() {
+            // a quiet pulse where I live; it goes round with the Earth
+            createMarker() {
+                const at = ((window.portfolioData || {}).contact || {}).coords;
+                if (!at) return;
+                const up = new THREE.Vector3(...Sky.dir(at[1], at[0])), spot = new THREE.Group();
+                const make = (r0, r1, o) => new THREE.Mesh(new THREE.RingGeometry(r0, r1, 40), new THREE.MeshBasicMaterial({ color: 0xfff3dc, transparent: true, opacity: o, side: THREE.DoubleSide, depthWrite: false }));
+                spot.add(make(0, 1.7, 1), this.pulse = make(2.6, 3.2, 0.8));
+                spot.position.copy(up).multiplyScalar(111.2);
+                spot.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), up);
+                this.earth.add(spot);
+            }
+            
+            // the Moon's path: the two weeks behind it glow, the two ahead are faint
+            createPath() {
+                const now = Date.now(), here = Sky.at(now), pos = [], col = [], n = 220;
+                for (let i = 0; i <= n; i++) {
+                    const k = i / n * 2 - 1, m = Sky.at(now + k * 13.66 * 86400000).moon;
+                    const v = Sky.dir(m.lon - here.sun.lon, m.lat), r = this.moonGap * m.dist / 384400;
+                    pos.push(v[0] * r, v[1] * r, v[2] * r);
+                    col.push(0.95, 0.75, 0.45, k < 0 ? 0.03 + 0.42 * Math.pow(1 + k, 2.2) : 0.10 * (1 - k * 0.6));
+                }
+                const g = new THREE.BufferGeometry();
+                g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+                g.setAttribute('color', new THREE.Float32BufferAttribute(col, 4));
+                this.path = new THREE.Line(g, new THREE.LineBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false }));
+                this.scene.add(this.path);
+            }
+            
+            /* Everything in the scene sits at its true angle; the one free choice is
+               where we watch from. Pick a side with plenty of daylight on the Earth
+               and the Moon clear of it. Returns the Sun's azimuth. */
+            bestView(elong) {
+                let best = -1e9, az = 0;
+                for (let s = -76; s <= 76; s += 2) {
+                    if (Math.abs(s) < 30) continue;
+                    const a = (s + elong) * Math.PI / 180, z = Math.cos(a) * this.moonGap, near = 860 / (860 - z);
+                    const gap = Math.hypot(Math.sin(a) * this.moonGap, z * 0.24) * near;
+                    const score = Math.min(gap, 178) - Math.abs(Math.abs(s) - 56) * 0.4 + (s < 0 ? 3 : 0);
+                    if (score > best) { best = score; az = s - 90; }
+                }
+                return az;
+            }
+            
+            // drag to look around; let go and it drifts back
+            setupLook() {
+                const L = this.look, el = this.container;
+                let x = 0, y = 0;
+                el.addEventListener('pointerdown', e => { if (e.button) return; L.held = true; x = e.clientX; y = e.clientY; el.setPointerCapture(e.pointerId); el.classList.add('is-held'); });
+                el.addEventListener('pointermove', e => {
+                    if (!L.held) return;
+                    L.vy = -(e.clientX - x) * 0.32; L.vp = (e.clientY - y) * 0.22; // radians per second, near enough
+                    L.yaw -= (e.clientX - x) * 0.0055; L.pitch = Math.max(-1.1, Math.min(1.1, L.pitch + (e.clientY - y) * 0.004));
+                    x = e.clientX; y = e.clientY; L.idle = 0;
+                });
+                const drop = () => { L.held = false; L.idle = 0; el.classList.remove('is-held'); };
+                el.addEventListener('pointerup', drop);
+                el.addEventListener('pointercancel', drop);
+            }
+            
+            animate(now) {
+                this.animationId = requestAnimationFrame(t => this.animate(t));
+                const dt = Math.min(0.05, Math.max(0, ((now || 0) - (this.last || now || 0)) / 1000));
+                this.last = now;
+                if (this.paused) return;
+                
+                this.updateSky(dt);
+                this.updateSatellitePositions(dt);
+                this.updateCamera(dt);
+                this.renderer.render(this.scene, this.camera);
+            }
+            
+            // Earth's turn, the Moon's place and the Sun's direction, for this very second
+            updateSky(dt) {
                 const now = Date.now();
-                const currentDate = new Date(now);
+                // on arrival the last ten hours play out, then it settles into real time
+                if (this.wind < 1 && document.body.classList.contains('is-loaded')) this.wind = Math.min(1, this.wind + dt / 4.2);
+                const back = Math.pow(1 - this.wind, 4) * 10 * 3600000;
                 
-                if (this.earth) {
-                    // Earth rotation: 24 hours = 1 full rotation
-                    // Calculate current time in day as percentage
-                    const hours = currentDate.getHours();
-                    const minutes = currentDate.getMinutes();
-                    const seconds = currentDate.getSeconds();
-                    const milliseconds = currentDate.getMilliseconds();
-                    
-                    // Total time in day as fraction (0 to 1)
-                    const timeInDay = (hours * 3600 + minutes * 60 + seconds + milliseconds / 1000) / 86400;
-                    
-                    // Earth rotates once per day, so rotation = timeInDay * 2π
-                    // Adding π to account for longitude 0 being at Greenwich (roughly opposite side)
-                    this.earth.rotation.y = (timeInDay * Math.PI * 2) + Math.PI;
+                if (this.viewAz === null || !(now - this.viewAt < 3600000)) {
+                    this.wantAz = this.bestView(Sky.at(now).moon.elong); this.viewAt = now;
+                    if (this.viewAz === null) this.viewAz = this.wantAz;
                 }
+                this.viewAz += (this.wantAz - this.viewAz) * (1 - Math.exp(-dt * 0.6));
                 
-                if (this.moon) {
-                    // Check if we have a manual moon speed override (for easter egg)
-                    if (this.moonSpeed && this.moonSpeed !== 0.02) {
-                        // Manual animation mode - increment angle based on moonSpeed
-                        this.moonOrbit.angle += this.moonSpeed;
-                        if (this.moonOrbit.angle > Math.PI * 2) {
-                            this.moonOrbit.angle -= Math.PI * 2;
-                        }
-                    } else {
-                        // Real-time mode based on actual lunar cycle
-                        // Moon orbit: 29.5 days = 1 full orbit (lunar month)
-                        // Moon rotation: 29.5 days = 1 full rotation (tidal locking)
-                        
-                        // Get days since January 1, 1970 (epoch)
-                        // Days since a known new moon (6 Jan 2000, 18:14 UTC)
-                        const daysSinceEpoch = (now - Date.UTC(2000, 0, 6, 18, 14)) / (1000 * 60 * 60 * 24);
-                        
-                        // Lunar cycle is approximately 29.530588853 days
-                        const lunarCycleDays = 29.530588853;
-                        
-                        // Calculate position in lunar cycle (0 to 1)
-                        const lunarCyclePosition = (daysSinceEpoch % lunarCycleDays) / lunarCycleDays;
-                        
-                        // Set moon orbital position
-                        this.moonOrbit.angle = lunarCyclePosition * Math.PI * 2;
+                const f = Sky.frame(now - back, this.viewAz), r = this.moonGap * f.sky.moon.dist / 384400;
+                this.earth.quaternion.set(...f.earthQ);
+                this.moon.position.set(f.moon[0] * r, f.moon[1] * r, f.moon[2] * r);
+                this.moon.quaternion.set(...f.moonQ);
+                this.sunLight.position.set(...f.sun).multiplyScalar(500);
+                this.air.material.uniforms.uSun.value.set(...f.sun);
+                this.path.rotation.y = this.viewAz * Math.PI / 180;
+                if (this.pulse) {
+                    const k = (now % 2600) / 2600;
+                    this.pulse.scale.setScalar(0.6 + 2.6 * (1 - Math.pow(1 - k, 3)));
+                    this.pulse.material.opacity = 0.75 * (1 - k) * (1 - k);
+                }
+            }
+            
+            updateCamera(dt) {
+                const L = this.look;
+                if (!L.held) {
+                    L.idle += dt;
+                    const drag = Math.exp(-dt * 4.5); // glide after letting go
+                    L.yaw += L.vy * dt; L.vy *= drag;
+                    L.pitch = Math.max(-1.1, Math.min(1.1, L.pitch + L.vp * dt)); L.vp *= drag;
+                    if (L.idle > 2.5) {
+                        L.yaw = Math.atan2(Math.sin(L.yaw), Math.cos(L.yaw));
+                        const home = Math.exp(-dt * 0.9 * Math.min(1, (L.idle - 2.5) / 1.5));
+                        L.yaw *= home; L.pitch *= home;
                     }
-                    
-                    this.updateMoonPosition();
-                    
-                    // Moon rotation matches orbit (tidal locking)
-                    // Moon always shows same face to Earth
-                    this.moon.rotation.y = -this.moonOrbit.angle;
                 }
+                const el = 0.24 + L.pitch, d = 860;
+                this.camera.position.set(Math.sin(L.yaw) * Math.cos(el) * d, Math.sin(el) * d, Math.cos(L.yaw) * Math.cos(el) * d);
+                this.camera.lookAt(0, 0, 0);
             }
             
             setupResize() {
@@ -2543,46 +2583,10 @@ User agent: ${userAgent}`;
                 <span class="avin-terminal-info">🎁 Achievement Unlocked: "Explorer" - You like to discover hidden features!</span>`;
     },
     
+    // full-screen month of the Moon, see js/lunar.js
     moon: () => {
-        setTimeout(() => {
-            // Access the 3D Earth instance and trigger moon revolution
-            if (window.earth3D && window.earth3D.moon) {
-                // Speed up moon revolution to a nice, smooth pace
-                const originalMoonSpeed = window.earth3D.moonSpeed || 0.02;
-                window.earth3D.moonSpeed = 0.08; // Smooth, elegant revolution speed
-                
-                // Show notification using existing system
-                showNotification('Lunar System', '🌙 Moon revolution activated! Watch the elegant orbital dance around Earth.', 30000);
-                
-                // Reset moon speed after one complete revolution (about 78 seconds at 0.08 speed)
-                // But let's make it shorter for better UX - 30 seconds for partial revolution
-                setTimeout(() => {
-                    if (window.earth3D) {
-                        window.earth3D.moonSpeed = originalMoonSpeed;
-                    }
-                }, 30000);
-                
-            } else {
-                // Fallback message if 3D Earth isn't available
-                const fallbackMsg = document.createElement('div');
-                fallbackMsg.style.cssText = `
-                    position: fixed;
-                    top: 50%;
-                    left: 50%;
-                    transform: translate(-50%, -50%);
-                    font-size: 48px;
-                    z-index: 10000;
-                    animation: moonOrbit 3s ease-in-out;
-                `;
-                fallbackMsg.innerHTML = '🌙🌍';
-                document.body.appendChild(fallbackMsg);
-                
-                setTimeout(() => {
-                    document.body.removeChild(fallbackMsg);
-                }, 3000);
-            }
-        }, 100);
-        return `<span class="avin-terminal-success">🌙 Initiating elegant lunar orbit! Watch the moon gracefully revolve around Earth 🌍✨</span>`;
+        setTimeout(() => window.runLunar(), 350);
+        return window.runLunar.tonight();
     },
     
     // Achievement and Certification Commands

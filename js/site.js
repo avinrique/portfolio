@@ -46,7 +46,7 @@
         } else if (logo) {
             icon = '<i class="tool-fa ' + logo.slice(3) + '" aria-hidden="true"></i>';
         }
-        return '<span class="tool' + (icon ? '' : ' tool-plain') + '" style="--j:' + j + '">' + icon + esc(name) + '</span>';
+        return '<button type="button" class="tool' + (icon ? '' : ' tool-plain') + '" data-tool="' + esc(name) + '" aria-pressed="false" style="--j:' + j + '">' + icon + esc(name) + '</button>';
     }
 
     /* ---------------- Content ---------------- */
@@ -100,6 +100,7 @@
                 '<span class="spec-idx">' + String(i + 1).padStart(2, '0') + '</span>' +
                 '<dt>' + esc(k) + '</dt><dd>' + items + '</dd></div>';
         }).join('');
+        if (window.Toolkit) window.Toolkit.start($('#orbit'), $('#spec'), data.projects || {});
 
         // Socials
         var socials = [
@@ -253,7 +254,7 @@
         if (!xp.length) { $('#experience').style.display = 'none'; $('a[href="#experience"]').style.display = 'none'; return; }
         $('#xp').innerHTML = xp.map(function (x, i) {
             return '<li class="xp-row" data-reveal style="--d:' + (i * 0.06) + 's"><span class="xp-when">' + esc(x.when) + '</span>' +
-                '<div class="xp-what"><h3>' + esc(x.title) + '</h3><p>' + esc(x.org) + '</p></div>' +
+                '<div class="xp-what"><h3>' + esc(x.title) + '</h3><p>' + (x.url ? '<a href="' + esc(x.url) + '" target="_blank" rel="noopener">' + esc(x.org) + ' ↗</a>' : esc(x.org)) + '</p></div>' +
                 '<ul class="xp-points">' + (x.points || []).map(function (p) { return '<li>' + esc(p) + '</li>'; }).join('') + '</ul></li>';
         }).join('');
 
@@ -351,14 +352,11 @@
             (awake ? ', so I\'m probably around.' : '. I\'m probably asleep, so give me a few hours.');
     }
 
-    function moonPhase() {
-        var P = 29.530588853;
-        var ref = Date.UTC(2000, 0, 6, 18, 14); // a known new moon
-        var age = (((Date.now() - ref) / 86400000) % P + P) % P;
-        var illum = Math.round((1 - Math.cos(2 * Math.PI * age / P)) / 2 * 100);
-        var names = ['New moon', 'Waxing crescent', 'First quarter', 'Waxing gibbous', 'Full moon', 'Waning gibbous', 'Last quarter', 'Waning crescent'];
-        var name = names[Math.floor(((age / P) * 8) + 0.5) % 8];
-        $('#moon-phase').textContent = 'Tonight: ' + name.toLowerCase() + ', ' + illum + '% lit.';
+    // real positions from js/sky.js; the figures tick as things move
+    function skyReadout() {
+        var now = Date.now(), m = window.Sky.at(now).moon, sun = window.Sky.overhead(now).sun;
+        $('#sky-moon').textContent = window.Sky.phaseName(m.elong) + ', ' + (m.lit * 100).toFixed(1) + '% lit, ' + Math.round(m.dist).toLocaleString('en') + ' km';
+        $('#sky-sun').textContent = 'Overhead at ' + Math.abs(sun.lat).toFixed(2) + '°' + (sun.lat < 0 ? 'S' : 'N') + ' ' + Math.abs(sun.lon).toFixed(2) + '°' + (sun.lon < 0 ? 'W' : 'E');
     }
 
     /* ---------------- Motion ---------------- */
@@ -485,7 +483,8 @@
             if (window.earth3D) window.earth3D.paused = !visible;
         }).observe(fig);
         document.addEventListener('visibilitychange', function () {
-            if (window.earth3D) window.earth3D.paused = document.hidden;
+            var b = fig.getBoundingClientRect();
+            if (window.earth3D && !document.documentElement.matches('.doom-lock, .lunar-lock')) window.earth3D.paused = document.hidden || b.bottom < 0 || b.top > window.innerHeight;
         });
         // keep the canvas in proportion when the layout shifts (fonts loading, etc.)
         if ('ResizeObserver' in window) {
@@ -600,10 +599,23 @@
                 mat.map = texture;
                 mat.opacity = 1;
                 mat.transparent = false;
-                mat.emissive.setHex(0x0a0603);
+                mat.emissiveMap = texture; // night side: the same dots, like embers
+                mat.emissive.setHex(0x33210f);
                 mat.needsUpdate = true;
             })
             .catch(function () { /* keep the built-in texture */ });
+
+        // the real Moon: NASA's Lunar Reconnaissance Orbiter colour and elevation maps
+        var NASA = 'https://assets.science.nasa.gov/dynamicimage/assets/science/cds/svs/a000000/a004700/a004720/';
+        var loader = new THREE.TextureLoader().setCrossOrigin('anonymous');
+        loader.load(NASA + 'lroc_color_2k.jpg?w=1024&h=512', function (map) {
+            loader.load(NASA + 'ldem_3_8bit.jpg?w=1024&h=512', function (relief) {
+                var m = earth.moon.material;
+                map.anisotropy = relief.anisotropy = 4;
+                m.map = map; m.bumpMap = relief; m.bumpScale = 2.2; m.color.setHex(0xd8d2c6);
+                m.needsUpdate = true;
+            });
+        });
     }
 
     // Used by the terminal's `show <project>`: scroll to the work list and open one
@@ -639,6 +651,7 @@
     function setupConsoleKeys() {
         $('#console-toggle').addEventListener('click', toggleConsole);
         $('#dare').addEventListener('click', function () { if (window.runDestroySequence) window.runDestroySequence(); });
+        $('#go-lunar').addEventListener('click', function () { if (window.runLunar) window.runLunar(); });
         document.addEventListener('keydown', function (e) {
             var t = window.terminal;
             if (!t) return;
@@ -688,7 +701,8 @@
         setupConsoleKeys();
         setupCopy();
         setupEarthPause();
-        moonPhase();
+        skyReadout();
+        setInterval(function () { if (!document.hidden && window.scrollY < window.innerHeight) skyReadout(); }, 1000);
         tickClock();
         setInterval(tickClock, 20000);
         loadGitHub();

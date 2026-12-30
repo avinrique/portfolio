@@ -20,11 +20,20 @@ python3 -m http.server 8000
 - **`index.html`**: markup only, plus a synchronous XHR that loads `portfolio.json` into `window.portfolioData`.
 - **`js/site.js`**: renders every page section from `portfolio.json` and owns the motion: hero word reveal,
   section title letter reveal, scroll reveals (`[data-reveal]`), project filter + accordion, cursor-trailing
-  image preview, magnetic buttons, top bar hide/show + progress line, NPT clock, moon phase, the live GitHub
-  "Recently pushed" feed (cached 30 min in sessionStorage), copy-email, backtick/Escape terminal keys, and the
-  dot-matrix earth texture (Natural Earth land from the world-atlas CDN; falls back to the built-in texture).
-- **`js/app.js`**: the `AvinTerm` class, `customCommands`, `Earth3D` (Three.js, real-time rotation + lunar
-  cycle), easter-egg effects, and `showNotification()` toasts. The terminal is a top drawer: dragging is
+  image preview, magnetic buttons, top bar hide/show + progress line, NPT clock, live Sun/Moon readout, the live
+  GitHub feed (cached 30 min in sessionStorage), copy-email, backtick/Escape terminal keys, and the
+  dot-matrix earth texture (Natural Earth land from the world-atlas CDN) and NASA Moon maps for the hero globe
+  (both fall back to the built-in textures).
+- **`js/sky.js`** (loaded first): real Sun, Earth and Moon positions for any moment, plus orientations as
+  quaternions. No DOM, no Three.js; also `require`-able from Node. Checked against JPL Horizons (about 0.01 degrees),
+  so re-check against it if you touch the maths. Everything astronomical on the page goes through `Sky`.
+- **`js/toolkit.js`**: the orbit next to the toolkit list. Ring = how many projects use the skill, worked out from
+  each project's `tech` (synonyms in `ALSO`) and optional `uses`.
+- **`js/lunar.js`**: the `lunar` / `moon` / `luna` command (`window.runLunar`, also a button under the globe). One
+  continuous shot: the Moon now, a month at one day per second, back to live. Timing constants are at the top.
+  Imagery loads on demand; stand-ins come from the hero globe. Reduced motion shows the live Moon only.
+- **`js/app.js`**: the `AvinTerm` class, `customCommands`, `Earth3D` (Three.js; true positions from `Sky`, only the
+  Earth-Moon gap is shortened; `bestView()` picks the side we watch from; drag to look), easter-egg effects, and `showNotification()` toasts. The terminal is a top drawer: dragging is
   disabled and expand toggles the `.is-expanded` class.
 - **`js/term-ui.js`** (loaded after app.js): how the terminal presents things. Overrides `help`, `about`,
   `skills`, `projects [filter]`, `project <name>` (fuzzy), `certs`, `cert <n>`, `achievements`, `courses`,
@@ -62,12 +71,12 @@ sets when the globe is off-screen), `window.showNotification`.
 
 **`portfolio.json`** holds all content:
 - `name`, `alias`, `heroLine` (HTML allowed, `<em>` is highlighted), `tagline`, `avatarUrl`, `resumeFile`
-- `aboutParagraphs`, `stats` (rendered as the facts list), `contact` (email, location, socials)
-- `experience`: `{ when, title, org, points[] }` rows for the Experience section and the `experience` command
+- `aboutParagraphs`, `stats` (rendered as the facts list), `contact` (email, location, socials, `coords` for the pulse on the globe)
+- `experience`: `{ when, title, org, url, points[] }` rows for the Experience section and the `experience` command
 - `skills`: one row per key in the Toolkit spec sheet (commas inside parentheses are kept together)
 - `projects`: keyed object used by both the page and the terminal. Page fields: `name`, `summary`,
   `tech`, `features`, `kind` (any of `web`, `ai`, `hardware`, `security` for the filters), `image`
-  (optional, hover preview and open detail), `role`, `how` (a paragraph), `flow` (list of steps, drawn as a chain), `demo` (`"N/A"` hides it), `github` (empty string = private)
+  (optional, hover preview and open detail), `role`, `how` (a paragraph), `flow` (list of steps, drawn as a chain), `uses` (extra skills for the orbit), `demo` (`"N/A"` hides it), `github` (empty string = private)
 - `githubFeed`: `{ enabled, count, exclude: [repo names] }`
 
 **`docs/achievements.json`**: certifications (Experience section and `certs`), `achievements`.
@@ -83,5 +92,6 @@ Loaded via CDN in `index.html` (no npm/package.json):
 - simple-icons@16 via jsDelivr (toolkit logos, used as CSS masks; map in `LOGOS` in site.js)
 - world-atlas@2 land-110m.json via jsDelivr (earth texture)
 - GitHub REST API, unauthenticated (From GitHub feed)
-- three-globe@2.31.0 example images via jsDelivr (Earth day/night/topography/water/clouds, about 8 MB, only when
-  `destroy` runs)
+- three-globe@2.31.0 example images via jsDelivr (Earth day/night/topography/water/clouds; about 8 MB when
+  `destroy` runs, 2.2 MB when `lunar` runs)
+- NASA SVS CGI Moon Kit (LRO colour + elevation, public domain) from assets.science.nasa.gov: hero Moon and `lunar`

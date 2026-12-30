@@ -478,3 +478,40 @@ a.t-meta:hover { color: var(--amber) !important; }
     .t-kv dt { margin-top: 0.45rem; }
     .t-row { flex-direction: column; gap: 0; }
 }
+
+/* ---------- lunar (js/lunar.js) ---------- */
+html.lunar-lock { overflow: hidden; }
+html.lunar-lock .terminal-button, html.lunar-lock #toast-stack, html.lunar-lock .topbar { opacity: 0 !important; pointer-events: none !important; }
+#lunar { position: fixed; inset: 0; z-index: 100000; background: #030304; color: var(--ink); opacity: 0; transition: opacity 0.75s var(--ease); font-family: var(--mono); font-size: 0.78rem; overflow: hidden; }
+#lunar.on { opacity: 1; }
+#lunar canvas { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; transition: opacity 1.8s var(--ease); }
+#lunar.is-ready canvas { opacity: 1; }
+.lunar-wait { position: absolute; left: var(--pad); bottom: 2.4rem; color: var(--ink-3); transition: opacity 0.6s; }
+#lunar.is-ready .lunar-wait { opacity: 0; }
+.lunar-text { position: absolute; left: var(--pad); bottom: 2.4rem; opacity: 0; transition: opacity 1.4s var(--ease) 0.5s; font-variant-numeric: tabular-nums; pointer-events: none; }
+#lunar.is-ready .lunar-text { opacity: 1; }
+.lunar-when { color: var(--amber); }
+.lunar-phase { position: relative; font-family: var(--serif); font-weight: 400; font-size: clamp(2.6rem, 5.6vw, 5rem); line-height: 1.1; margin: 0.3rem 0 0.5rem; white-space: nowrap; }
+.lunar-phase span { display: block; }
+.lunar-phase .out { position: absolute; left: 0; top: 0; animation: lunar-out 0.6s var(--ease) both; }
+.lunar-phase .in { animation: lunar-in 0.9s var(--ease) both; }
+@keyframes lunar-out { to { opacity: 0; transform: translateY(-0.28em); filter: blur(6px); } }
+@keyframes lunar-in { from { opacity: 0; transform: translateY(0.28em); filter: blur(6px); } }
+.lunar-data { color: var(--ink-2); white-space: pre; }
+.lunar-note { color: var(--ink-3); min-height: 1.6em; margin-top: 0.35rem; opacity: 0; transition: opacity 0.8s; }
+.lunar-note.on { opacity: 1; }
+.lunar-eye { position: absolute; right: var(--pad); bottom: 3.6rem; width: 190px; height: 190px; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--line-2); opacity: 0; }
+.lunar-eye span { position: absolute; top: calc(100% + 0.5rem); left: 50%; transform: translateX(-50%); white-space: nowrap; color: var(--ink-3); font-size: 0.72rem; }
+.lunar-marks div { position: absolute; left: 0; top: 0; text-align: center; font-size: 0.7rem; line-height: 1.45; color: var(--ink-2); white-space: nowrap; opacity: 0; will-change: transform; }
+.lunar-marks b { display: block; font-weight: 400; color: var(--ink); }
+.lunar-keys { position: absolute; right: var(--pad); top: 1.6rem; display: flex; gap: 1.6rem; }
+.lunar-keys button { font: inherit; color: var(--ink-3); padding: 0.6rem 0; transition: color 0.25s, opacity 0.5s; }
+.lunar-keys button:hover, .lunar-keys button:focus-visible { color: var(--ink); }
+.lunar-again { opacity: 0; pointer-events: none; }
+#lunar.is-live .lunar-again { opacity: 1; pointer-events: auto; }
+.lunar-bar { position: absolute; left: 0; right: 0; bottom: 0; height: 2px; background: var(--amber); transform: scaleX(0); transform-origin: left; opacity: 0; transition: opacity 0.8s; }
+@media (max-width: 640px) {
+    .lunar-eye { bottom: auto; top: 4.6rem; width: 104px; height: 104px; }
+    .lunar-text, .lunar-wait { bottom: 1.8rem; right: var(--pad); }
+    .lunar-marks div { font-size: 0.62rem; }
+}

@@ -17,7 +17,7 @@
     <link rel="canonical" href="https://avinrique.github.io/portfolio/">
     <meta name="twitter:card" content="summary_large_image">
     <meta name="twitter:site" content="@avinrique">
-    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Avinav Gupta", "alternateName": "avinrique", "url": "https://avinrique.github.io/portfolio/", "jobTitle": "Full-stack developer", "address": {"@type": "PostalAddress", "addressLocality": "Biratnagar", "addressCountry": "NP"}, "sameAs": ["https://github.com/avinrique", "https://www.linkedin.com/in/avingupta01/", "https://x.com/avinrique"]}</script>
+    <script type="application/ld+json">{"@context": "https://schema.org", "@type": "Person", "name": "Avinav Gupta", "alternateName": "avinrique", "url": "https://avinrique.github.io/portfolio/", "jobTitle": "Founder and full-stack developer", "worksFor": {"@type": "Organization", "name": "Earthling Aid Tech", "url": "https://earthlingaidtech.com"}, "address": {"@type": "PostalAddress", "addressLocality": "Biratnagar", "addressCountry": "NP"}, "sameAs": ["https://github.com/avinrique", "https://www.linkedin.com/in/avingupta01/", "https://x.com/avinrique"]}</script>
     <title id="page-title">Avinav Gupta | Portfolio</title>
     <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230f0e0c'/%3E%3Ctext x='6' y='22' font-family='monospace' font-size='16' fill='%23f2a33a'%3E%3E_%3C/text%3E%3C/svg%3E">
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -62,7 +62,7 @@
             <div class="hero-text">
                 <p class="eyebrow reveal-line"><span id="hero-name">Avinav Gupta</span> &mdash; <span id="hero-location">Biratnagar, Nepal</span></p>
                 <h1 class="hero-title" id="hero-title">I build web apps, LLM tools, and the occasional <em>robot</em>.</h1>
-                <p class="hero-sub reveal-line" id="hero-tagline">Full-stack developer · LLM tools · Embedded hardware</p>
+                <p class="hero-sub reveal-line" id="hero-tagline">Founder, Earthling Aid Tech · Full-stack developer · Embedded hardware</p>
                 <div class="hero-actions reveal-line">
                     <a href="#work" class="btn btn-solid magnetic"><span>See the work</span><i class="fas fa-arrow-down"></i></a>
                     <a href="assets/Abhinav_Gupta_Resume.pdf" class="btn btn-line magnetic" id="hero-resume-btn" target="_blank" rel="noopener"><span>Résumé</span><i class="fas fa-arrow-up-right-from-square"></i></a>
@@ -71,12 +71,14 @@
 
             <figure class="hero-figure">
                 <div class="earth-container" id="earth-container">
-                    <canvas id="earth-canvas" aria-label="Rotating model of the Earth and Moon"></canvas>
+                    <canvas id="earth-canvas" aria-label="Live model of the Earth and Moon at their real positions"></canvas>
                 </div>
                 <figcaption>
                     <span class="fig-label">Fig. 1</span>
-                    Earth, live. It turns with your clock, and the moon follows the real 29.5-day lunar cycle.
-                    <span class="fig-data" id="moon-phase"></span>
+                    Earth and Moon where they really are right now. Only the gap is shortened. The pulse, when it comes round, is me.
+                    <span class="fig-data"><b>Moon</b> <span id="sky-moon"></span></span>
+                    <span class="fig-data"><b>Sun</b> <span id="sky-sun"></span></span>
+                    <button class="fig-dare" id="go-lunar" type="button">Watch the next month with <code>lunar</code></button>
                     <button class="fig-dare" id="dare" type="button">Please don't run <code>destroy</code></button>
                 </figcaption>
             </figure>
@@ -117,7 +119,10 @@
                 <span class="section-num">03</span>
                 <h2 class="section-title" data-split>Toolkit</h2>
             </div>
-            <dl class="spec" id="spec"></dl>
+            <div class="kit">
+                <div class="orbit" id="orbit"></div>
+                <dl class="spec" id="spec"></dl>
+            </div>
         </section>
 
         <!-- About -->
@@ -220,8 +225,11 @@
         }
     })();
     </script>
+    <script src="js/sky.js" defer></script>
+    <script src="js/toolkit.js" defer></script>
     <script src="js/site.js" defer></script>
     <script src="js/doom.js" defer></script>
+    <script src="js/lunar.js" defer></script>
     <script src="js/app.js" defer></script>
     <script src="js/term-ui.js" defer></script>
 </body>
